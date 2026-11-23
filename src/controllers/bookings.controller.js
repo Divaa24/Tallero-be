@@ -42,14 +42,6 @@ export const getBookingLogs = async (req, res) => {
   return sendSuccess(res, { data });
 };
 
-export const getBookingQr = async (req, res) => {
-  const data = await bookingsService.getBookingQr({
-    actor: req.user,
-    bookingId: req.valid.params.id,
-  });
-  return sendSuccess(res, { data });
-};
-
 export const cancelBooking = async (req, res) => {
   const data = await bookingsService.cancelBooking({
     actor: req.user,
@@ -179,7 +171,6 @@ export default {
   listBookings,
   getBooking,
   getBookingLogs,
-  getBookingQr,
   cancelBooking,
   checkInBooking,
   assignMechanic,

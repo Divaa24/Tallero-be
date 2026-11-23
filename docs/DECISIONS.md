@@ -280,3 +280,9 @@ Dokumen ini mencatat keputusan arsitektural (Architecture Decision Records) untu
 - Socket.IO menggunakan verifyAccessToken yang sama dengan middleware HTTP. Token aplikasi menyimpan ID pada subject sub, bukan userId mentah; parser bersama memvalidasi ID positif dan tokenVersion sebelum query.
 - Fixture unit Socket.IO memakai signAccessToken aplikasi, sehingga tidak lagi membentuk kontrak token sendiri yang berbeda dari login. Ditambahkan lima kasus subject tidak valid yang harus ditolak tanpa query Prisma.
 - Verifikasi jaringan memakai token hasil login admin nyata pada proses dev pengguna, ditambah penolakan token ditandatangani tanpa subject. Perbaikan sebelumnya pada logging tidak cukup untuk menemukan masalah ini; pesan Prisma id undefined pada lampiran mengidentifikasi akar masalah.
+
+### ADR-024: Dashboard per peran dan status ulasan pada detail booking (19 November 2026)
+
+- Ringkasan dipisahkan dari formulir booking, kendaraan, laporan, notifikasi dan profil. API yang sudah ada digunakan kembali dengan scope dan otorisasi backend yang tetap berlaku.
+- Detail booking memilih completedAt/readyAt serta ringkasan ulasan (id, rating, comment, createdAt). UI dapat menampilkan ulasan tersimpan dan jendela pengiriman tanpa menawarkan pengiriman ulang. Tidak menambah endpoint atau migrasi.
+- UI siap diambil mensyaratkan foto BEFORE/AFTER dan tidak ada item pending. Ini melengkapi guard backend, bukan menggantikannya.

@@ -50,6 +50,9 @@ export const bookingScope = (actor) => {
 };
 
 const customerBookingSelect = {
+  completedAt: true,
+  readyAt: true,
+  review: { select: { id: true, rating: true, comment: true, createdAt: true } },
   id: true,
   code: true,
   customerId: true,
@@ -511,40 +514,6 @@ export const getBookingLogs = async ({ actor, bookingId }) => {
   return logs;
 };
 
-export const getBookingQr = async ({ actor, bookingId }) => {
-  if (actor.role !== "CUSTOMER") {
-    throw new ForbiddenError(
-      "QR check-in hanya dapat diakses oleh customer pemilik booking",
-      "FORBIDDEN"
-    );
-  }
-
-  const booking = await prisma.booking.findFirst({
-    where: { id: bookingId, customerId: actor.id },
-    select: { id: true, code: true, scheduledAt: true, status: true },
-  });
-
-  if (!booking) {
-    throw new NotFoundError("Booking tidak ditemukan", "BOOKING_NOT_FOUND");
-  }
-
-  if (booking.status !== "PENDING") {
-    throw new ConflictError(
-      "QR check-in hanya tersedia untuk booking dengan status PENDING",
-      "INVALID_BOOKING_STATUS"
-    );
-  }
-
-  const qrPayload = generateBookingQrPayload(booking.code);
-
-  return {
-    bookingId: booking.id,
-    code: booking.code,
-    qrPayload,
-    scheduledAt: booking.scheduledAt,
-  };
-};
-
 export const cancelBooking = async ({ actor, bookingId, reason }) => {
   const result = await prisma.$transaction(async (tx) => {
     return transition(tx, bookingId, "CANCELLED", actor, { reason });
@@ -571,25 +540,45 @@ export const cancelBooking = async ({ actor, bookingId, reason }) => {
 
 /**
  * POST /bookings/check-in
- * Memproses check-in pelanggan dengan validasi HMAC QR, verifikasi jendela waktu (hari-H, batas awal, closeTime),
+ * Memproses check-in pelanggan dengan validasi kode/ID booking, verifikasi jendela waktu (hari-H, batas awal, closeTime),
  * pengecekan staf outlet, dan alokasi queueNumber atomik di bawah baris kunci outlet.
  */
 export const checkInBooking = async ({ actor, data }) => {
-  const verified = verifyBookingQrPayload(data.qrPayload);
-  if (!verified.valid) {
-    throw new BadRequestError(
-      "QR check-in tidak valid atau telah dimanipulasi",
-      "INVALID_QR_PAYLOAD"
-    );
-  }
+  let booking = null;
 
-  const booking = await prisma.booking.findUnique({
-    where: { code: verified.code },
-    include: {
-      outlet: true,
-      vehicle: true,
-    },
-  });
+  if (data.code) {
+    const code = data.code.trim().toUpperCase();
+    booking = await prisma.booking.findUnique({
+      where: { code },
+      include: {
+        outlet: true,
+        vehicle: true,
+      },
+    });
+  } else if (data.bookingId) {
+    booking = await prisma.booking.findUnique({
+      where: { id: Number(data.bookingId) },
+      include: {
+        outlet: true,
+        vehicle: true,
+      },
+    });
+  } else if (data.qrPayload) {
+    const verified = verifyBookingQrPayload(data.qrPayload);
+    if (!verified.valid) {
+      throw new BadRequestError(
+        "Payload check-in tidak valid atau telah dimanipulasi",
+        "INVALID_QR_PAYLOAD"
+      );
+    }
+    booking = await prisma.booking.findUnique({
+      where: { code: verified.code },
+      include: {
+        outlet: true,
+        vehicle: true,
+      },
+    });
+  }
 
   if (!booking) {
     throw new NotFoundError("Booking tidak ditemukan", "BOOKING_NOT_FOUND");
@@ -1632,7 +1621,6 @@ export default {
   listBookings,
   getBookingById,
   getBookingLogs,
-  getBookingQr,
   cancelBooking,
   checkInBooking,
   assignMechanic,

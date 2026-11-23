@@ -49,9 +49,8 @@ describe("Real HTTP workshop lifecycle and regression guards", () => {
     });
     expect(create.status).toBe(201);
     const id = create.body.data.id;
+    const code = create.body.data.code;
     expect((await call(f.otherCustomer, "get", `/bookings/${id}`)).status).toBe(404);
-    const qr = await call(f.customer, "get", `/bookings/${id}/qr`);
-    expect(qr.status).toBe(200);
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(`${f.date}T09:30:00+07:00`));
     for (const key of ["admin", "customer", "otherCustomer", "mechanic", "otherMechanic"]) {
@@ -60,7 +59,7 @@ describe("Real HTTP workshop lifecycle and regression guards", () => {
     expect(
       (
         await call(f.admin, "post", "/bookings/check-in", {
-          qrPayload: qr.body.data.qrPayload,
+          code,
           odometerKm: 12000,
         })
       ).status
@@ -117,6 +116,10 @@ describe("Real HTTP workshop lifecycle and regression guards", () => {
       comment: "Baik",
     });
     expect(review.status).toBe(201);
+    const detailAfterReview = await call(f.customer, "get", `/bookings/${id}`);
+    expect(detailAfterReview.body.data.review).toMatchObject({ rating: 5, comment: "Baik" });
+    expect(detailAfterReview.body.data.completedAt).toBeTruthy();
+    expect(detailAfterReview.body.data.review).not.toHaveProperty("customerId");
     const list = await request(app).get(`/api/v1/outlets/${f.outlet.id}/reviews`);
     expect(list.status).toBe(200);
     expect(list.body.data).toHaveLength(1);

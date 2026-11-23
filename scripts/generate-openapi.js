@@ -437,9 +437,14 @@ export const ALL_ENDPOINTS = [
     method: "post",
     path: "/bookings/check-in",
     tags: ["Bookings"],
-    summary: "Check-in kendaraan di bengkel via QR scan (Staf)",
+    summary: "Check-in kendaraan di bengkel via kode booking (Staf)",
     auth: true,
-    body: z.object({ qrPayload: z.string(), odometerKm: z.number().int().optional() }),
+    body: z.object({
+      code: z.string().optional(),
+      bookingId: z.number().int().optional(),
+      qrPayload: z.string().optional(),
+      odometerKm: z.number().int().optional(),
+    }),
     responses: jsonResponses(z.object({ bookingId: z.number(), queueNumber: z.number() })),
   },
   {
@@ -460,15 +465,6 @@ export const ALL_ENDPOINTS = [
     params: z.object({ id: z.coerce.number() }),
     body: z.object({ reason: z.string().optional() }),
     responses: jsonResponses(z.object({ id: z.number(), status: z.literal("CANCELLED") })),
-  },
-  {
-    method: "get",
-    path: "/bookings/{id}/qr",
-    tags: ["Bookings"],
-    summary: "Dapatkan payload signed QR code untuk check-in bengkel",
-    auth: true,
-    params: z.object({ id: z.coerce.number() }),
-    responses: jsonResponses(z.object({ code: z.string(), qrPayload: z.string() })),
   },
   {
     method: "get",

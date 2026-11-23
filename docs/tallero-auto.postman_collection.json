@@ -831,7 +831,7 @@
           }
         },
         {
-          "name": "[POST] /bookings/check-in - Check-in kendaraan di bengkel via QR scan (Staf)",
+          "name": "[POST] /bookings/check-in - Check-in kendaraan di bengkel via kode booking (Staf)",
           "request": {
             "method": "POST",
             "header": [
@@ -850,7 +850,7 @@
                 "check-in"
               ]
             },
-            "description": "Check-in kendaraan di bengkel via QR scan (Staf)"
+            "description": "Check-in kendaraan di bengkel via kode booking (Staf)"
           }
         },
         {
@@ -898,30 +898,6 @@
               ]
             },
             "description": "Batalkan booking sebelum masuk pengerjaan"
-          }
-        },
-        {
-          "name": "[GET] /bookings/{id}/qr - Dapatkan payload signed QR code untuk check-in bengkel",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/bookings/:id/qr",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "bookings",
-                ":id",
-                "qr"
-              ]
-            },
-            "description": "Dapatkan payload signed QR code untuk check-in bengkel"
           }
         },
         {

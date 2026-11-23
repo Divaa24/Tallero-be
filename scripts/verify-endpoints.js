@@ -127,7 +127,7 @@ export const main = () => {
   console.log(`- Postman: ${postmanCount}`);
 
   if (expressEndpoints.length === openApiOpsCount && openApiOpsCount === postmanCount) {
-    console.log(`\n✅ SEMUA ANGKA IDENTIK (106 == 106 == 106). SESUAI TARGET!`);
+    console.log(`\n✅ SEMUA ANGKA IDENTIK (${expressEndpoints.length} == ${openApiOpsCount} == ${postmanCount}). SESUAI TARGET!`);
   } else {
     console.error(`\n❌ TERDAPAT KETIDAKSINKRONAN!`);
     process.exit(1);

@@ -158,13 +158,14 @@ export const outletAvailabilitySchema = {
 export const checkInBookingSchema = {
   body: z
     .object({
-      qrPayload: z
-        .string({ required_error: "qrPayload wajib diisi" })
-        .trim()
-        .min(1, "qrPayload tidak boleh kosong"),
+      code: z.string().trim().min(1, "Kode booking tidak boleh kosong").optional(),
+      bookingId: z.coerce.number().int().positive("ID booking harus positif").optional(),
+      qrPayload: z.string().trim().optional(),
       odometerKm: z.coerce.number().int().nonnegative("Odometer tidak boleh negatif").optional(),
     })
-    .strict(),
+    .refine((data) => data.code || data.bookingId || data.qrPayload, {
+      message: "Kode booking atau bookingId wajib diisi",
+    }),
 };
 
 export const assignMechanicSchema = {

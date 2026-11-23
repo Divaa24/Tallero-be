@@ -165,13 +165,13 @@ describe("Bookings API integration (/api/v1/bookings & /api/v1/outlets/:id/avail
     expect(createRes.body.data.total).toBe(350000);
     const bookingId = createRes.body.data.id;
 
-    // 3. Ambil QR code check-in
-    const qrRes = await request(app)
-      .get(`/api/v1/bookings/${bookingId}/qr`)
+    // 3. Ambil detail booking
+    const detailRes = await request(app)
+      .get(`/api/v1/bookings/${bookingId}`)
       .set("Authorization", `Bearer ${customerToken}`);
 
-    expect(qrRes.status).toBe(200);
-    expect(qrRes.body.data.qrPayload).toMatch(/\.[a-f0-9]{16}$/);
+    expect(detailRes.status).toBe(200);
+    expect(detailRes.body.data.id).toBe(bookingId);
 
     // 4. Customer lain tidak bisa melihat QR / booking -> 404
     const idorRes = await request(app)

@@ -67,6 +67,11 @@ const createAndSendRegistrationOtp = async ({ userId, email, name, now = new Dat
 
   try {
     await sendMail({ to: email, ...emailContent });
+    if (env.NODE_ENV === "development" && env.EMAIL_DRIVER === "console") {
+      process.stdout.write(
+        `\n[TALLERO OTP DEV] Email: ${email} | Kode: ${otpCode} | Berlaku ${RULES.OTP_TTL_MIN} menit\n\n`
+      );
+    }
   } catch (error) {
     // Hapus OTP yang gagal terkirim agar user tetap dapat resend tanpa terhalang cooldown
     await prisma.registrationOtp.deleteMany({ where: { id: otpRecord.id } });

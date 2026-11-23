@@ -29,7 +29,7 @@ const bookingsRouter = Router();
 // Seluruh endpoint booking memerlukan pengguna yang terautentikasi
 bookingsRouter.use(authenticate);
 
-// 1. Check-in booking via QR payload (Staf: MECHANIC atau ADMIN)
+// 1. Check-in booking (Staf: MECHANIC atau ADMIN)
 // Ditempatkan sebelum /:id agar tidak tertimpa route dinamis
 bookingsRouter.post(
   "/check-in",
@@ -70,15 +70,7 @@ bookingsRouter.get(
   bookingsController.getBookingLogs
 );
 
-// 6. Payload QR code untuk check-in (Customer pemilik booking)
-bookingsRouter.get(
-  "/:id/qr",
-  authorize("CUSTOMER"),
-  validate(bookingIdParamSchema),
-  bookingsController.getBookingQr
-);
-
-// 7. Cek posisi antrian booking (Customer pemilik)
+// 6. Cek posisi antrian booking (Customer pemilik)
 bookingsRouter.get(
   "/:id/queue-position",
   authorize("CUSTOMER"),

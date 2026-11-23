@@ -9391,7 +9391,7 @@
         "tags": [
           "Bookings"
         ],
-        "summary": "Check-in kendaraan di bengkel via QR scan (Staf)",
+        "summary": "Check-in kendaraan di bengkel via kode booking (Staf)",
         "security": [
           {
             "BearerAuth": []
@@ -9403,16 +9403,19 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "bookingId": {
+                    "type": "integer"
+                  },
                   "qrPayload": {
                     "type": "string"
                   },
                   "odometerKm": {
                     "type": "integer"
                   }
-                },
-                "required": [
-                  "qrPayload"
-                ]
+                }
               }
             }
           }
@@ -10045,296 +10048,6 @@
                       "required": [
                         "id",
                         "status"
-                      ]
-                    },
-                    "meta": {
-                      "type": "object",
-                      "properties": {
-                        "page": {
-                          "type": "integer"
-                        },
-                        "limit": {
-                          "type": "integer"
-                        },
-                        "total": {
-                          "type": "integer"
-                        },
-                        "totalPages": {
-                          "type": "integer"
-                        }
-                      }
-                    }
-                  },
-                  "required": [
-                    "success",
-                    "data"
-                  ]
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Validasi gagal / parameter keliru",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        false
-                      ]
-                    },
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "example": "VALIDATION_ERROR"
-                        },
-                        "message": {
-                          "type": "string",
-                          "example": "Data masukan tidak valid"
-                        },
-                        "details": {
-                          "nullable": true
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "success",
-                    "error"
-                  ]
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Belum terautentikasi / Token kedaluwarsa",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        false
-                      ]
-                    },
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "example": "VALIDATION_ERROR"
-                        },
-                        "message": {
-                          "type": "string",
-                          "example": "Data masukan tidak valid"
-                        },
-                        "details": {
-                          "nullable": true
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "success",
-                    "error"
-                  ]
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Akses ditolak (Role tidak berhak / Password change required)",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        false
-                      ]
-                    },
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "example": "VALIDATION_ERROR"
-                        },
-                        "message": {
-                          "type": "string",
-                          "example": "Data masukan tidak valid"
-                        },
-                        "details": {
-                          "nullable": true
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "success",
-                    "error"
-                  ]
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Resource tidak ditemukan / Bukan milik user",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        false
-                      ]
-                    },
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "example": "VALIDATION_ERROR"
-                        },
-                        "message": {
-                          "type": "string",
-                          "example": "Data masukan tidak valid"
-                        },
-                        "details": {
-                          "nullable": true
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "success",
-                    "error"
-                  ]
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Konflik state mesin / Stok habis / Slot penuh",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        false
-                      ]
-                    },
-                    "error": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string",
-                          "example": "VALIDATION_ERROR"
-                        },
-                        "message": {
-                          "type": "string",
-                          "example": "Data masukan tidak valid"
-                        },
-                        "details": {
-                          "nullable": true
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "message"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "success",
-                    "error"
-                  ]
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/bookings/{id}/qr": {
-      "get": {
-        "tags": [
-          "Bookings"
-        ],
-        "summary": "Dapatkan payload signed QR code untuk check-in bengkel",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "parameters": [
-          {
-            "schema": {
-              "type": "number",
-              "nullable": true
-            },
-            "required": false,
-            "name": "id",
-            "in": "path"
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Sukses",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "success": {
-                      "type": "boolean",
-                      "enum": [
-                        true
-                      ]
-                    },
-                    "data": {
-                      "type": "object",
-                      "properties": {
-                        "code": {
-                          "type": "string"
-                        },
-                        "qrPayload": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "code",
-                        "qrPayload"
                       ]
                     },
                     "meta": {

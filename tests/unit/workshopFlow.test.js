@@ -425,6 +425,36 @@ describe("Fase 5 Workshop Flow & Queue Tests", () => {
       // Kendaraan terupdate odometer baru yang lebih besar
       expect(mock.tables.vehicle[0].lastOdometerKm).toBe(48500);
     });
+
+    it("berhasil memproses check-in langsung via kode booking tanpa barcode/QR", async () => {
+      const code = "TLR-20261120-DIRECT";
+      const testNowDt = DateTime.now()
+        .setZone(outletTz)
+        .set({ hour: 9, minute: 45, second: 0, millisecond: 0 });
+      const scheduledAt = testNowDt.plus({ minutes: 15 }).toJSDate();
+
+      mock.tables.booking.push({
+        id: 704,
+        code,
+        outletId: 1,
+        customerId: 10,
+        vehicleId: 101,
+        status: "PENDING",
+        scheduledAt,
+        slotEndAt: new Date(scheduledAt.getTime() + 3600000),
+      });
+
+      const actor = { id: 20, role: "MECHANIC", outletId: 1 };
+
+      const checkedIn = await bookingsService.checkInBooking({
+        actor,
+        data: { code, odometerKm: 49000, now: testNowDt.toJSDate() },
+      });
+
+      expect(checkedIn.status).toBe("CHECKED_IN");
+      expect(checkedIn.queueNumber).toBe(1);
+      expect(mock.tables.vehicle[0].lastOdometerKm).toBe(49000);
+    });
   });
 
   describe("Aturan Antrian & Pengerjaan Servis", () => {
