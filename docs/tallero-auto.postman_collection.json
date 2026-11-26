@@ -949,6 +949,30 @@
           }
         },
         {
+          "name": "[GET] /bookings/{id}/qr - Bukti QR check-in milik pelanggan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/bookings/:id/qr",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "bookings",
+                ":id",
+                "qr"
+              ]
+            },
+            "description": "Bukti QR check-in milik pelanggan"
+          }
+        },
+        {
           "name": "[POST] /bookings/{id}/assign - Tugaskan mekanik penanggung jawab booking (Admin)",
           "request": {
             "method": "POST",

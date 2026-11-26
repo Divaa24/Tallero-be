@@ -30,11 +30,13 @@ export const createRateLimiter = ({
 
 /**
  * Global rate limiter untuk mencegah brute-force dan DoS
- * Batas: 300 request per 15 menit per IP untuk API umum
+ * Halaman dashboard mengambil beberapa resource sekaligus; batas IP umum perlu
+ * cukup longgar untuk satu kantor/rumah yang berbagi koneksi. Endpoint sensitif
+ * tetap memiliki limiter sendiri di bawah.
  */
 export const globalRateLimiter = createRateLimiter({
   windowMs: 15 * 60 * 1000,
-  max: env.NODE_ENV === "test" ? 1000 : 300,
+  max: env.NODE_ENV === "test" ? 3000 : 1200,
   message: "Terlalu banyak permintaan dari IP Anda. Silakan coba kembali dalam 15 menit.",
 });
 
@@ -60,6 +62,15 @@ export const authIpRateLimiter = createRateLimiter({
   max: env.NODE_ENV === "test" ? 200 : 30,
   message: "Terlalu banyak permintaan autentikasi dari IP Anda. Silakan coba lagi nanti.",
   code: "AUTH_RATE_LIMITED",
+});
+
+// Refresh terjadi pada setiap pembukaan tab/halaman penuh; pisahkan dari kuota
+// OTP dan reset password agar navigasi normal tidak memutus sesi pengguna.
+export const refreshRateLimiter = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: env.NODE_ENV === "test" ? 500 : 180,
+  message: "Terlalu banyak pembaruan sesi. Coba kembali beberapa saat lagi.",
+  code: "REFRESH_RATE_LIMITED",
 });
 
 /**

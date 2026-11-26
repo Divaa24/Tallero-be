@@ -485,6 +485,15 @@ export const ALL_ENDPOINTS = [
     responses: jsonResponses(z.object({ queueNumber: z.number(), position: z.number() })),
   },
   {
+    method: "get",
+    path: "/bookings/{id}/qr",
+    tags: ["Bookings"],
+    summary: "Bukti QR check-in milik pelanggan",
+    auth: true,
+    params: z.object({ id: z.coerce.number() }),
+    responses: jsonResponses(z.object({ code: z.string(), qrPayload: z.string() })),
+  },
+  {
     method: "post",
     path: "/bookings/{id}/assign",
     tags: ["Bookings"],

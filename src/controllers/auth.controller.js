@@ -1,5 +1,4 @@
 import env from "../config/env.js";
-import RULES from "../config/rules.js";
 import { sendSuccess } from "../utils/response.js";
 import * as registrationOtp from "../services/registrationOtp.service.js";
 import * as authService from "../services/auth.service.js";
@@ -15,12 +14,10 @@ export const buildRefreshCookieOptions = () => ({
   sameSite: env.COOKIE_SAME_SITE || (env.NODE_ENV === "production" ? "strict" : "lax"),
   path: env.COOKIE_PATH || "/api/v1/auth",
   domain: env.COOKIE_DOMAIN || undefined,
-  maxAge: RULES.REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000,
 });
 
 export const clearRefreshCookie = (res) => {
-  const { maxAge: _ignored, ...clearOptions } = buildRefreshCookieOptions();
-  res.clearCookie(REFRESH_COOKIE_NAME, clearOptions);
+  res.clearCookie(REFRESH_COOKIE_NAME, buildRefreshCookieOptions());
 };
 
 const extractClientMeta = (req) => ({

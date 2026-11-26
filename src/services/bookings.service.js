@@ -514,6 +514,15 @@ export const getBookingLogs = async ({ actor, bookingId }) => {
   return logs;
 };
 
+export const getBookingQr = async ({ actor, bookingId }) => {
+  const booking = await prisma.booking.findFirst({
+    where: { id: bookingId, customerId: actor.id },
+    select: { code: true },
+  });
+  if (!booking) throw new NotFoundError("Booking tidak ditemukan", "BOOKING_NOT_FOUND");
+  return { code: booking.code, qrPayload: generateBookingQrPayload(booking.code) };
+};
+
 export const cancelBooking = async ({ actor, bookingId, reason }) => {
   const result = await prisma.$transaction(async (tx) => {
     return transition(tx, bookingId, "CANCELLED", actor, { reason });
@@ -713,11 +722,19 @@ export const assignMechanic = async ({ actor, bookingId, mechanicId }) => {
     );
   }
 
+  if (!["PENDING", "CHECKED_IN"].includes(booking.status)) {
+    throw new ConflictError("Mekanik hanya dapat ditugaskan sebelum pengerjaan dimulai", "INVALID_BOOKING_STATUS");
+  }
+
   await prisma.$transaction(async (tx) => {
-    await tx.booking.update({
-      where: { id: bookingId },
+    await lockOutlet(tx, booking.outletId);
+    const updated = await tx.booking.updateMany({
+      where: { id: bookingId, status: { in: ["PENDING", "CHECKED_IN"] } },
       data: { mechanicId },
     });
+    if (updated.count !== 1) {
+      throw new ConflictError("Status booking berubah. Muat ulang sebelum menugaskan mekanik", "INVALID_BOOKING_STATUS");
+    }
 
     await tx.bookingLog.create({
       data: {

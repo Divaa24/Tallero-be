@@ -111,8 +111,9 @@ describe("bookingStateMachine", () => {
             let match;
             while ((match = bookingUpdateCallRegex.exec(content)) !== null) {
               const callBlock = match[0];
-              // Pastikan tidak ada properti status di dalam pemanggilan update tersebut
-              if (/\bstatus\s*:/.test(callBlock)) {
+              // Status pada filter `where` boleh dipakai sebagai guard konkurensi.
+              // Hanya perubahan status di `data` yang harus melalui state machine.
+              if (/\bdata\s*:\s*\{[^{}]*\bstatus\s*:/.test(callBlock)) {
                 filesWithViolation.push(path.relative(process.cwd(), fullPath));
                 break;
               }

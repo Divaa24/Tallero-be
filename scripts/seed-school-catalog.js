@@ -1,5 +1,6 @@
 import env from "../src/config/env.js";
 import { prisma, pool, withDeleted } from "../src/config/prisma.js";
+import { hashPassword } from "../src/utils/crypto.js";
 
 if (env.NODE_ENV === "production") throw new Error("Data contoh tidak boleh dibuat di production");
 
@@ -21,10 +22,15 @@ const parts = [
 ];
 
 try {
+  const demoMechanicHash = await hashPassword("MekanikTallero123!");
   await prisma.$transaction(async (tx) => {
-    for (const outlet of outlets) {
+    for (const [index, outlet] of outlets.entries()) {
       const existing = await withDeleted.outlet.findFirst({ where: { name: outlet.name } });
-      if (!existing) await tx.outlet.create({ data: { ...outlet, openDays: [1, 2, 3, 4, 5, 6], openTime: "08:00", closeTime: "17:00", slotMinutes: 60, slotCapacity: 3, timezone: "Asia/Jakarta", isActive: true } });
+      const branch = existing ?? await tx.outlet.create({ data: { ...outlet, openDays: [1, 2, 3, 4, 5, 6], openTime: "08:00", closeTime: "17:00", slotMinutes: 60, slotCapacity: 3, timezone: "Asia/Jakarta", isActive: true } });
+      const email = `mekanik.demo${index + 1}@tallero.test`;
+      if (!(await withDeleted.user.findUnique({ where: { email } }))) {
+        await tx.user.create({ data: { name: `Mekanik Demo ${index + 1}`, email, phone: `+62812123450${index + 1}`, passwordHash: demoMechanicHash, role: "MECHANIC", outletId: branch.id, isActive: true, isVerified: true, mustChangePassword: false } });
+      }
     }
     let category = await withDeleted.category.findFirst({ where: { name: "Perawatan dasar" } });
     if (!category) category = await tx.category.create({ data: { name: "Perawatan dasar" } });
@@ -39,7 +45,7 @@ try {
       }
     }
   });
-  process.stdout.write("Data sekolah tersedia: 3 outlet, 4 layanan, 3 suku cadang (idempotent).\n");
+  process.stdout.write("Data sekolah tersedia: 3 outlet, 3 mekanik demo, 4 layanan, 3 suku cadang (idempotent).\n");
 } finally {
   await prisma.$disconnect();
   await pool.end();

@@ -286,3 +286,9 @@ Dokumen ini mencatat keputusan arsitektural (Architecture Decision Records) untu
 - Ringkasan dipisahkan dari formulir booking, kendaraan, laporan, notifikasi dan profil. API yang sudah ada digunakan kembali dengan scope dan otorisasi backend yang tetap berlaku.
 - Detail booking memilih completedAt/readyAt serta ringkasan ulasan (id, rating, comment, createdAt). UI dapat menampilkan ulasan tersimpan dan jendela pengiriman tanpa menawarkan pengiriman ulang. Tidak menambah endpoint atau migrasi.
 - UI siap diambil mensyaratkan foto BEFORE/AFTER dan tidak ada item pending. Ini melengkapi guard backend, bukan menggantikannya.
+
+### ADR-025: Sesi browser dan penugasan mekanik (26 November 2026)
+
+- Pelanggan mengharapkan login ulang setelah menutup tab. Refresh token web memakai cookie sesi tanpa Max-Age; frontend juga menandai tab aktif di sessionStorage dan mencabut sesi cookie ketika tab baru dibuka tanpa penanda. Refresh halaman pada tab yang sama tetap mempertahankan login. Login pada tab baru dapat mengakhiri sesi tab lama.
+- Check-in tetap dibatasi pada hari jadwal, paling cepat 60 menit sebelumnya. Admin boleh menugaskan mekanik outlet sebelum check-in untuk menyiapkan pekerjaan; penugasan ditolak setelah pengerjaan dimulai. Transaksi mengunci outlet dan memeriksa status kembali agar penugasan tidak balapan dengan mulai kerja.
+- Seed sekolah development menyediakan satu akun mekanik demo per outlet contoh. Akun ini tidak dibuat di production. Lokasi, akun, dan foto produk diberi konteks demo/ilustrasi agar tidak disangka cabang atau kemasan barang nyata.

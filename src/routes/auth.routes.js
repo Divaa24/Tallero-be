@@ -7,6 +7,7 @@ import {
   authEmailRateLimiter,
   authIpRateLimiter,
   loginRateLimiter,
+  refreshRateLimiter,
 } from "../middlewares/rateLimit.js";
 import {
   changePasswordSchema,
@@ -47,7 +48,7 @@ authRouter.post(
   authController.resendOtp
 );
 authRouter.post("/login", validate(loginSchema), loginRateLimiter, authController.login);
-authRouter.post("/refresh", authIpRateLimiter, validate(refreshSchema), authController.refresh);
+authRouter.post("/refresh", refreshRateLimiter, validate(refreshSchema), authController.refresh);
 authRouter.post("/logout", validate(logoutSchema), authController.logout);
 authRouter.post(
   "/forgot-password",
