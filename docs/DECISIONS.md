@@ -292,3 +292,15 @@ Dokumen ini mencatat keputusan arsitektural (Architecture Decision Records) untu
 - Pelanggan mengharapkan login ulang setelah menutup tab. Refresh token web memakai cookie sesi tanpa Max-Age; frontend juga menandai tab aktif di sessionStorage dan mencabut sesi cookie ketika tab baru dibuka tanpa penanda. Refresh halaman pada tab yang sama tetap mempertahankan login. Login pada tab baru dapat mengakhiri sesi tab lama.
 - Check-in tetap dibatasi pada hari jadwal, paling cepat 60 menit sebelumnya. Admin boleh menugaskan mekanik outlet sebelum check-in untuk menyiapkan pekerjaan; penugasan ditolak setelah pengerjaan dimulai. Transaksi mengunci outlet dan memeriksa status kembali agar penugasan tidak balapan dengan mulai kerja.
 - Seed sekolah development menyediakan satu akun mekanik demo per outlet contoh. Akun ini tidak dibuat di production. Lokasi, akun, dan foto produk diberi konteks demo/ilustrasi agar tidak disangka cabang atau kemasan barang nyata.
+
+### ADR-026: Alur demo manual tanpa OTP dan QR (28 November 2026)
+
+- Atas permintaan pemilik proyek, pendaftaran pelanggan langsung mengaktifkan akun; pengguna masuk dengan email dan password. Route OTP dan kebutuhan secret OTP dihapus. Kolom/rekaman OTP lama tetap ada demi kompatibilitas database; tidak ada pengiriman kode baru.
+- Staf melakukan check-in manual dari detail booking setelah pelanggan hadir. Pembatasan hari dan 60 menit sebelum jadwal dihapus agar presentasi dan kedatangan lebih awal tidak terblokir. Jadwal tetap disimpan dan keterlambatan tetap ditandai. Hak akses staf/outlet, status booking, dan alokasi antrean atomik tetap diperiksa.
+- QR check-in dan route bukti QR dihapus. Kode booking hanya dipakai untuk mencari booking, kemudian staf menekan tombol check-in.
+
+### ADR-027: Masa berlaku Snap sandbox dan percobaan ulang (28 November 2026)
+
+- Uji langsung dengan lima sesi sandbox menunjukkan payload `expiry` atau `page_expiry` membuat halaman Snap langsung menampilkan “Your transaction has expired”, sedangkan payload tanpa keduanya membuka halaman pembayaran normal. Backend memakai masa berlaku bawaan Midtrans.
+- Basis data memakai jendela lokal konservatif 18 jam untuk memakai ulang tautan. Percobaan baru menggunakan penanda order `INV2`/`TIP2` sehingga tautan lama yang dibuat dengan pengaturan keliru tidak dipakai ulang. Klik berulang pada sesi baru memakai order yang sama.
+- Masa berlaku yang benar dan status pembayaran tetap berasal dari Midtrans; sinkronisasi/webhook memperbarui status transaksi. Tes sandbox memverifikasi halaman pemilihan metode, belum menyelesaikan pembayaran nyata.

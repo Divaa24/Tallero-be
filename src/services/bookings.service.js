@@ -1,12 +1,10 @@
 import crypto from "node:crypto";
 import { DateTime } from "luxon";
 import prisma from "../config/prisma.js";
-import env from "../config/env.js";
 import RULES from "../config/rules.js";
 import logger from "../config/logger.js";
 import { recordAuditLog } from "./audit.service.js";
 import { lockOutlet, lockCustomer, lockBooking } from "../config/prisma.js";
-import { hmacSha256, safeCompare } from "../utils/crypto.js";
 import { buildPaginationMeta, parsePagination, parseSort } from "../utils/pagination.js";
 import { createSignedUrl } from "../utils/signedUrl.js";
 import {
@@ -147,34 +145,6 @@ export const generateBookingCode = (dateStr) => {
     randomPart += chars[crypto.randomInt(0, chars.length)];
   }
   return `TLR-${cleanDate}-${randomPart}`;
-};
-
-export const generateBookingQrPayload = (code) => {
-  const hmac16 = hmacSha256(code, env.JWT_SECRET).slice(0, 16);
-  return `${code}.${hmac16}`;
-};
-
-export const verifyBookingQrPayload = (payload) => {
-  if (!payload || typeof payload !== "string") {
-    return { valid: false, reason: "INVALID_QR_FORMAT" };
-  }
-  const parts = payload.trim().split(".");
-  if (parts.length !== 2) {
-    return { valid: false, reason: "INVALID_QR_FORMAT" };
-  }
-  const [code, hmac] = parts;
-  if (!code || !hmac || hmac.length !== 16) {
-    return { valid: false, reason: "INVALID_QR_FORMAT" };
-  }
-
-  const expectedHmac = hmacSha256(code, env.JWT_SECRET).slice(0, 16);
-  const isValid = safeCompare(hmac, expectedHmac);
-
-  return {
-    valid: isValid,
-    code,
-    reason: isValid ? null : "TAMPERED_QR_PAYLOAD",
-  };
 };
 
 export { getOutletAvailability };
@@ -514,15 +484,6 @@ export const getBookingLogs = async ({ actor, bookingId }) => {
   return logs;
 };
 
-export const getBookingQr = async ({ actor, bookingId }) => {
-  const booking = await prisma.booking.findFirst({
-    where: { id: bookingId, customerId: actor.id },
-    select: { code: true },
-  });
-  if (!booking) throw new NotFoundError("Booking tidak ditemukan", "BOOKING_NOT_FOUND");
-  return { code: booking.code, qrPayload: generateBookingQrPayload(booking.code) };
-};
-
 export const cancelBooking = async ({ actor, bookingId, reason }) => {
   const result = await prisma.$transaction(async (tx) => {
     return transition(tx, bookingId, "CANCELLED", actor, { reason });
@@ -549,7 +510,7 @@ export const cancelBooking = async ({ actor, bookingId, reason }) => {
 
 /**
  * POST /bookings/check-in
- * Memproses check-in pelanggan dengan validasi kode/ID booking, verifikasi jendela waktu (hari-H, batas awal, closeTime),
+ * Memproses check-in pelanggan dengan validasi kode/ID booking, validasi kedatangan staf,
  * pengecekan staf outlet, dan alokasi queueNumber atomik di bawah baris kunci outlet.
  */
 export const checkInBooking = async ({ actor, data }) => {
@@ -572,23 +533,7 @@ export const checkInBooking = async ({ actor, data }) => {
         vehicle: true,
       },
     });
-  } else if (data.qrPayload) {
-    const verified = verifyBookingQrPayload(data.qrPayload);
-    if (!verified.valid) {
-      throw new BadRequestError(
-        "Payload check-in tidak valid atau telah dimanipulasi",
-        "INVALID_QR_PAYLOAD"
-      );
-    }
-    booking = await prisma.booking.findUnique({
-      where: { code: verified.code },
-      include: {
-        outlet: true,
-        vehicle: true,
-      },
-    });
   }
-
   if (!booking) {
     throw new NotFoundError("Booking tidak ditemukan", "BOOKING_NOT_FOUND");
   }
@@ -612,32 +557,7 @@ export const checkInBooking = async ({ actor, data }) => {
   const nowDt = DateTime.fromJSDate(now).setZone(outletTz);
   const scheduledDt = DateTime.fromJSDate(booking.scheduledAt).setZone(outletTz);
 
-  // 1. Validasi hari-H
-  if (nowDt.toISODate() !== scheduledDt.toISODate()) {
-    throw new BusinessRuleError(
-      "Check-in hanya dapat dilakukan pada tanggal jadwal pengerjaan (hari-H)",
-      "CHECKIN_DATE_MISMATCH"
-    );
-  }
-
-  // 2. Validasi batas awal check-in (maksimal 60 menit sebelum jadwal)
-  const earlyLimitDt = scheduledDt.minus({ minutes: RULES.CHECKIN_EARLY_MINUTES });
-  if (nowDt < earlyLimitDt) {
-    throw new BusinessRuleError(
-      `Check-in terlalu awal. Paling cepat dapat dilakukan ${RULES.CHECKIN_EARLY_MINUTES} menit sebelum waktu jadwal`,
-      "CHECKIN_TOO_EARLY"
-    );
-  }
-
-  // 3. Validasi batas akhir: sebelum outlet tutup
-  const [closeH, closeM] = booking.outlet.closeTime.split(":").map(Number);
-  const closeDt = scheduledDt.set({ hour: closeH, minute: closeM, second: 0, millisecond: 0 });
-  if (nowDt >= closeDt) {
-    throw new BusinessRuleError(
-      "Outlet telah tutup. Tidak dapat memproses check-in untuk jadwal ini",
-      "OUTLET_ALREADY_CLOSED"
-    );
-  }
+  // Staf mengonfirmasi kedatangan nyata; jadwal tetap dipakai untuk antrean dan penanda terlambat.
 
   const result = await prisma.$transaction(async (tx) => {
     await lockOutlet(tx, booking.outletId);
@@ -1656,7 +1576,5 @@ export default {
   markBookingReady,
   completeBooking,
   generateBookingCode,
-  generateBookingQrPayload,
-  verifyBookingQrPayload,
   formatBookingForActor,
 };

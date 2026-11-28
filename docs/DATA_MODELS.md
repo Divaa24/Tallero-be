@@ -15,7 +15,7 @@ Dokumen ini mendefinisikan seluruh struktur model data respons, pemetaan enumera
 | **Nomor Telepon** | Format standar internasional E.164 | `"+6281234567890"` | Dinormalisasi di server diawali `+62`. Regex: `^\+628[1-9][0-9]{7,11}$`. |
 | **Plat Nomor** | String huruf kapital tanpa spasi/tanda hubung | `"B1234XYZ"`, `"D9876AB"` | Regex: `^[A-Z]{1,2}\d{1,4}[A-Z]{0,3}$`. Disimpan dalam kolom `Vehicle.plateNumber`. |
 | **Kode Booking** | Prefiks unik alfanumerik `TLR-YYYYMMDD-XXXXXX` | `"TLR-20261120-X8J2K1"` | Kode transaksi publik yang aman ditunjukkan kepada pelanggan dan staf. |
-| **Payload QR Code** | Format bertanda tangan HMAC: `<kode>.<unix_exp>.<hmac>` | `"TLR-20261120-X8J2K1.1763630000.a1b2c3d4e5f67890"` | Dirender menjadi gambar QR Code oleh Mobile App pelanggan dan dipindai oleh kamera staf saat check-in. |
+| **Kode booking** | Kode unik booking | `"TLR-20261120-X8J2K1"` | Ditunjukkan pelanggan; staf mencari booking lalu menekan tombol check-in. |
 | **Paginasi** | Envelope objek `meta` | `{ "page": 1, "limit": 20, "total": 45, "totalPages": 3 }` | `page` default 1, `limit` default 20 (maksimal 100). |
 
 ---
@@ -36,7 +36,7 @@ Kategori jenis kendaraan bermotor:
 ### 2.3. `BookingStatus`
 Siklus hidup status reservasi dan pengerjaan servis:
 - `PENDING`: Reservasi berhasil dibuat pelanggan, menunggu kedatangan di cabang bengkel.
-- `CHECKED_IN`: Pelanggan tiba di bengkel, QR Code berhasil dipindai oleh staf, nomor antrean pit diterbitkan.
+- `CHECKED_IN`: Pelanggan tiba di bengkel, staf menekan tombol check-in, nomor antrean pit diterbitkan.
 - `IN_PROGRESS`: Mobil sedang dikerjakan secara aktif di atas pit oleh mekanik penangan.
 - `WAITING_APPROVAL`: Mekanik menemukan perbaikan/suku cadang tambahan; pengerjaan dijeda menunggu persetujuan pelanggan.
 - `READY_FOR_PICKUP`: Servis fisik selesai, foto inspeksi lengkap, mobil siap diambil, menunggu pelunasan tagihan.

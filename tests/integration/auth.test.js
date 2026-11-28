@@ -47,7 +47,7 @@ describe("Auth API integration (/api/v1/auth & /api/v1/files)", () => {
     }
   });
 
-  it("completes register -> verify OTP -> web httpOnly cookie refresh -> reuse detection -> logout-all", async () => {
+  it("completes register -> login -> web httpOnly cookie refresh -> reuse detection -> logout-all", async () => {
     if (!dbReady) return;
     // Mass-assignment attempt blocked by Zod .strict()
     const badReg = await request(app).post("/api/v1/auth/register").send({
@@ -66,13 +66,13 @@ describe("Auth API integration (/api/v1/auth & /api/v1/files)", () => {
       phone: "0812-3456-7890",
     });
     expect(regRes.status).toBe(200);
-    expect(capturedEmails).toHaveLength(1);
-
-    const otpCode = capturedEmails[0].text.match(/\b(\d{6})\b/)[1];
+    expect(capturedEmails).toHaveLength(0);
+    const registered = await prisma.user.findUnique({ where: { email: "budi.int@example.com" } });
+    expect(registered.isVerified).toBe(true);
     const verifyRes = await request(app)
-      .post("/api/v1/auth/verify-otp")
+      .post("/api/v1/auth/login")
       .set("X-Client", "web")
-      .send({ email: "budi.int@example.com", code: otpCode });
+      .send({ email: "budi.int@example.com", password: "Password123" });
 
     expect(verifyRes.status).toBe(200);
     expect(verifyRes.body.data.accessToken).toBeTypeOf("string");

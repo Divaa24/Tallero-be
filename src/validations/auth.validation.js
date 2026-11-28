@@ -63,26 +63,6 @@ export const registerSchema = {
     .strict(),
 };
 
-export const verifyOtpSchema = {
-  body: z
-    .object({
-      email: emailField,
-      code: z
-        .string({ required_error: "Kode OTP wajib diisi" })
-        .trim()
-        .regex(/^\d{6}$/, "Kode OTP harus terdiri dari 6 digit angka"),
-    })
-    .strict(),
-};
-
-export const resendOtpSchema = {
-  body: z
-    .object({
-      email: emailField,
-    })
-    .strict(),
-};
-
 export const loginSchema = {
   body: z
     .object({

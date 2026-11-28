@@ -80,6 +80,31 @@ export const generateInvoiceNumber = async (tx) => {
   return `${prefix}${String(nextSequence).padStart(6, "0")}`;
 };
 
+// Sebelum memakai ulang tautan Snap, cek apakah metode pembayaran yang dipilih
+// sudah kedaluwarsa di Midtrans. Batas lokal Snap dapat lebih lama dari QRIS.
+const reusableSnapPayment = async (payment) => {
+  if (!payment?.redirectUrl || !payment.snapToken) return null;
+
+  let providerStatus;
+  try {
+    providerStatus = await midtransService.getStatus(payment.orderId);
+  } catch (error) {
+    // Core API belum mengenal sesi Snap sampai metode pembayaran dipilih.
+    if (error.code === "PAYMENT_NOT_FOUND") return payment;
+    throw error;
+  }
+
+  if (providerStatus.transaction_status === "pending") return payment;
+
+  await handleMidtransNotification({
+    order_id: providerStatus.order_id,
+    status_code: providerStatus.status_code,
+    gross_amount: providerStatus.gross_amount,
+    signature_key: providerStatus.signature_key,
+  });
+  return null;
+};
+
 /**
  * POST /bookings/:id/payments/midtrans (INVOICE)
  * Membuat sesi pembayaran Midtrans Snap untuk pelunasan tagihan servis
@@ -134,12 +159,30 @@ export const createMidtransInvoicePayment = async ({ actor, bookingId }) => {
     );
   }
 
+  // Tombol bayar yang ditekan ulang membuka sesi aktif yang sama. Membuat sesi
+  // baru akan membatalkan tautan sebelumnya saat pelanggan masih membukanya.
+  const activeInvoice = await prisma.payment.findFirst({
+    where: { bookingId: booking.id, type: "INVOICE", method: "MIDTRANS", status: "PENDING", amount: finalAmount, orderId: { startsWith: `${booking.code}-INV2-` }, expiresAt: { gt: new Date(Date.now() + 120000) } },
+    orderBy: { createdAt: "desc" },
+    select: publicPaymentSelect,
+  });
+  const reusableInvoice = await reusableSnapPayment(activeInvoice);
+  if (reusableInvoice) {
+    return { snapToken: reusableInvoice.snapToken, redirectUrl: reusableInvoice.redirectUrl, orderId: reusableInvoice.orderId, amount: reusableInvoice.amount, expiresAt: reusableInvoice.expiresAt, payment: reusableInvoice };
+  }
+  if (activeInvoice) {
+    const currentBooking = await prisma.booking.findUnique({ where: { id: booking.id }, select: { paymentStatus: true } });
+    if (currentBooking?.paymentStatus === "PAID") {
+      throw new ConflictError("Tagihan booking ini sudah lunas (PAID)", "BOOKING_ALREADY_PAID");
+    }
+  }
+
   // Susun nomor order yang unik dan <= 50 karakter
   const invoiceAttemptCount = await prisma.payment.count({
     where: { bookingId: booking.id, type: "INVOICE" },
   });
   const randomSuffix = crypto.randomBytes(6).toString("hex");
-  const orderId = `${booking.code}-INV-${invoiceAttemptCount + 1}-${randomSuffix}`;
+  const orderId = `${booking.code}-INV2-${invoiceAttemptCount + 1}-${randomSuffix}`;
 
   // Susun item_details persis sama dengan total (syarat Midtrans gross_amount === sum(items))
   const itemDetails = booking.items.map((it) => ({
@@ -167,7 +210,6 @@ export const createMidtransInvoicePayment = async ({ actor, bookingId }) => {
       email: booking.customer.email,
       phone: booking.customer.phone || undefined,
     },
-    expiryDurationMinutes: RULES.PAYMENT_EXPIRY_MIN,
   });
 
   // Persist the attempt under the same booking lock used by cash and webhooks.
@@ -278,11 +320,21 @@ export const createTipPayment = async ({ actor, bookingId, amount }) => {
     );
   }
 
+  const activeTip = await prisma.payment.findFirst({
+    where: { bookingId: booking.id, type: "TIP", method: "MIDTRANS", status: "PENDING", amount, orderId: { startsWith: `${booking.code}-TIP2-` }, expiresAt: { gt: new Date(Date.now() + 120000) } },
+    orderBy: { createdAt: "desc" },
+    select: publicPaymentSelect,
+  });
+  const reusableTip = await reusableSnapPayment(activeTip);
+  if (reusableTip) {
+    return { snapToken: reusableTip.snapToken, redirectUrl: reusableTip.redirectUrl, orderId: reusableTip.orderId, amount: reusableTip.amount, expiresAt: reusableTip.expiresAt, payment: reusableTip };
+  }
+
   const tipAttemptCount = await prisma.payment.count({
     where: { bookingId: booking.id, type: "TIP" },
   });
   const randomSuffix = crypto.randomBytes(6).toString("hex");
-  const orderId = `${booking.code}-TIP-${tipAttemptCount + 1}-${randomSuffix}`;
+  const orderId = `${booking.code}-TIP2-${tipAttemptCount + 1}-${randomSuffix}`;
 
   const itemDetails = [
     {
@@ -304,7 +356,6 @@ export const createTipPayment = async ({ actor, bookingId, amount }) => {
       email: booking.customer.email,
       phone: booking.customer.phone || undefined,
     },
-    expiryDurationMinutes: RULES.PAYMENT_EXPIRY_MIN,
   });
 
   const expiresAt = new Date(Date.now() + RULES.PAYMENT_EXPIRY_MIN * 60 * 1000);
@@ -736,6 +787,12 @@ export const syncPaymentStatus = async ({ actor, orderId }) => {
   } catch (error) {
     // Snap belum menjadi transaksi Core sampai pelanggan memilih metode pembayaran.
     if (error.code !== "PAYMENT_NOT_FOUND" || payment.status !== "PENDING") throw error;
+    if (payment.expiresAt && payment.expiresAt <= new Date()) {
+      await prisma.payment.updateMany({
+        where: { id: payment.id, status: "PENDING" },
+        data: { status: "EXPIRED" },
+      });
+    }
     return prisma.payment.findUnique({
       where: { id: payment.id },
       select: publicPaymentSelect,

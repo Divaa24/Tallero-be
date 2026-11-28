@@ -1,9 +1,7 @@
 import { beforeAll, beforeEach, afterAll, afterEach, describe, it, expect, vi } from "vitest";
 import prisma, { pool } from "../../src/config/prisma.js";
-import env from "../../src/config/env.js";
 import * as crypto from "../../src/utils/crypto.js";
 import { login } from "../../src/services/auth.service.js";
-import { verifyOtp } from "../../src/services/registrationOtp.service.js";
 import { resetTestDb } from "../helpers/db.js";
 import { workshopFixture } from "../helpers/workshop.js";
 
@@ -37,25 +35,6 @@ describe("PostgreSQL authentication race guards", () => {
     await expect(
       login({ email: f.customer.email, password: "TestPassword123!" })
     ).rejects.toMatchObject({ code: "ACCOUNT_LOCKED" });
-  });
-  it("invalidates an OTP after five concurrent wrong attempts", async () => {
-    await prisma.user.update({ where: { id: f.customer.id }, data: { isVerified: false } });
-    const otp = await prisma.registrationOtp.create({
-      data: {
-        userId: f.customer.id,
-        codeHash: crypto.hmacSha256("123456", env.OTP_HMAC_SECRET),
-        expiresAt: new Date(Date.now() + 600000),
-      },
-    });
-    await Promise.allSettled(
-      Array.from({ length: 10 }, () => verifyOtp({ email: f.customer.email, code: "000000" }))
-    );
-    const current = await prisma.registrationOtp.findUnique({ where: { id: otp.id } });
-    expect(current.attempts).toBe(5);
-    expect(current.consumedAt).not.toBeNull();
-    await expect(verifyOtp({ email: f.customer.email, code: "123456" })).rejects.toMatchObject({
-      code: "INVALID_OTP",
-    });
   });
   it("does not issue a session when password changes during verification", async () => {
     vi.spyOn(crypto, "verifyPassword").mockImplementationOnce(async () => {

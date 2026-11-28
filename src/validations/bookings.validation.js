@@ -160,10 +160,9 @@ export const checkInBookingSchema = {
     .object({
       code: z.string().trim().min(1, "Kode booking tidak boleh kosong").optional(),
       bookingId: z.coerce.number().int().positive("ID booking harus positif").optional(),
-      qrPayload: z.string().trim().optional(),
-      odometerKm: z.coerce.number().int().nonnegative("Odometer tidak boleh negatif").optional(),
+      odometerKm: z.coerce.number().int().nonnegative("Odometer tidak boleh negatif").max(2147483647).optional(),
     })
-    .refine((data) => data.code || data.bookingId || data.qrPayload, {
+    .refine((data) => data.code || data.bookingId, {
       message: "Kode booking atau bookingId wajib diisi",
     }),
 };
@@ -312,7 +311,7 @@ export const bookingInspectionSchema = {
   params: idParamSchema,
   body: z
     .object({
-      odometerKm: z.coerce.number().int().positive("Odometer harus positif").optional(),
+      odometerKm: z.coerce.number().int().positive("Odometer harus positif").max(2147483647).optional(),
       staffNotes: z
         .string()
         .trim()

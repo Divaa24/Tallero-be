@@ -4,7 +4,6 @@ import env from "../../src/config/env.js";
 import logger from "../../src/config/logger.js";
 import {
   buildPasswordResetEmail,
-  buildRegistrationOtpEmail,
   resetMailTransporterCache,
   sendMail,
 } from "../../src/services/mail.service.js";
@@ -16,17 +15,7 @@ describe("mail.service", () => {
     resetMailTransporterCache();
   });
 
-  it("builds HTML-escaped registration OTP and reset password email templates", () => {
-    const otpMail = buildRegistrationOtpEmail({
-      name: '<script>alert("x")</script>',
-      code: "042199",
-      expiresMinutes: 10,
-    });
-    expect(otpMail.subject).toContain("Tallero Auto");
-    expect(otpMail.html).toContain("&lt;script&gt;");
-    expect(otpMail.html).not.toContain("<script>");
-    expect(otpMail.text).toContain("042199");
-
+  it("builds reset password email template", () => {
     const resetMail = buildPasswordResetEmail({
       name: "Sari",
       resetUrl: "http://localhost:5173/reset-password?token=abc",

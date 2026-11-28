@@ -14,7 +14,7 @@ Bagi tim pengembang Frontend Web dan Mobile Apps, seluruh dokumen kontrak teknis
 
 1. [docs/ENDPOINTS.md](docs/ENDPOINTS.md) — Tabel ringkas seluruh **106 endpoint**, role yang berhak, dan tag Klien (`WEB` / `MOBILE` / `KEDUANYA`).
 2. [docs/DATA_MODELS.md](docs/DATA_MODELS.md) — Format model data (User, Booking, Outlet, dll.), seluruh enum, format integer Rupiah, dan tanggal UTC ISO.
-3. [docs/AUTH_FLOW.md](docs/AUTH_FLOW.md) — Alur login, cookie HTTP-only (Web) vs SecureStore (Mobile), OTP, rotasi token, dan single-flight interceptor.
+3. [docs/AUTH_FLOW.md](docs/AUTH_FLOW.md) — Alur registrasi langsung, login, cookie HTTP-only (Web) vs SecureStore (Mobile), dan rotasi token.
 4. [docs/BUSINESS_RULES.md](docs/BUSINESS_RULES.md) — State machine pengerjaan bengkel (Mermaid diagram), aturan antrean, dan seluruh konstanta `rules.js`.
 5. [docs/API.md](docs/API.md) — Rujukan teknis lengkap per endpoint (request body, response JSON nyata, daftar error, dan penanganan UI).
 6. [docs/PAYMENTS.md](docs/PAYMENTS.md) — Alur pembayaran online Midtrans Snap, kasir tunai, uang tip mekanik, faktur PDF, dan sandbox setup.
@@ -91,8 +91,6 @@ CREATE DATABASE tallero_test;
    # Keamanan & Kriptografi (Minimal 32 Karakter)
    JWT_SECRET="tallero-ultra-secure-jwt-secret-key-32chars-min"
    SIGNED_URL_SECRET="tallero-signed-url-secret-key-32chars-min"
-   OTP_HMAC_SECRET="tallero-otp-hmac-secret-key-32chars-min"
-   QR_SECRET="tallero-qr-code-secret-key-32chars-min"
 
    # Kredensial Seed Admin Awal
    SEED_ADMIN_NAME="Admin Pusat"
@@ -106,6 +104,7 @@ CREATE DATABASE tallero_test;
    # Midtrans Payment Gateway (Sandbox)
    MIDTRANS_SERVER_KEY="SB-Mid-server-YOUR_SANDBOX_KEY"
    MIDTRANS_CLIENT_KEY="SB-Mid-client-YOUR_SANDBOX_KEY"
+    MIDTRANS_SIGNATURE_SECRET_KEY="YOUR_SANDBOX_SIGNATURE_SECRET_KEY"
    MIDTRANS_IS_PRODUCTION=false
 
    # CORS Allowed Origins
@@ -167,7 +166,7 @@ Seluruh password akun demo di-hash menggunakan `bcrypt` (cost 12) dan bersifat d
 | **ADMIN**    | Admin Pusat     | `admin@tallero.test`           | `AdminTallero123!`    | Akses Dashboard Admin, Kasir Tunai, Master Data, Ekspor Laporan |
 | **MECHANIC** | Bambang Prakoso | `bambang.mekanik@tallero.test` | `MekanikTallero123!`  | Mekanik Cabang Barat (Antrian Pit, Start, Tambah Item, Foto)    |
 | **MECHANIC** | Hendra Wijaya   | `hendra.mekanik@tallero.test`  | `MekanikTallero123!`  | Mekanik Cabang Timur (Antrian Pit, Start, Tambah Item, Foto)    |
-| **CUSTOMER** | Ahmad Fadillah  | `ahmad.customer@tallero.test`  | `CustomerTallero123!` | Booking PENDING siap Scan QR, Kendaraan Avanza Veloz            |
+| **CUSTOMER** | Ahmad Fadillah  | `ahmad.customer@tallero.test`  | `CustomerTallero123!` | Booking PENDING dengan kode booking, Kendaraan Avanza Veloz            |
 | **CUSTOMER** | Budi Santoso    | `budi.customer@tallero.test`   | `CustomerTallero123!` | Booking COMPLETED, Lunas Midtrans, Ulasan Bintang 5             |
 | **CUSTOMER** | Dewi Anggraini  | `dewi.customer@tallero.test`   | `CustomerTallero123!` | Booking WAITING_APPROVAL (menunggu approval item tambahan)      |
 

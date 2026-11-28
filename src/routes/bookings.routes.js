@@ -64,13 +64,6 @@ bookingsRouter.get(
 
 // 5. Riwayat audit log status booking
 bookingsRouter.get(
-  "/:id/qr",
-  authorize("CUSTOMER"),
-  validate(bookingIdParamSchema),
-  bookingsController.getBookingQr
-);
-
-bookingsRouter.get(
   "/:id/logs",
   authorize("CUSTOMER", "MECHANIC", "ADMIN"),
   validate(bookingIdParamSchema),

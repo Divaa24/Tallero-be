@@ -12,6 +12,7 @@ import {
 import { createSignedUrl } from "../utils/signedUrl.js";
 import {
   BadRequestError,
+  ConflictError,
   ForbiddenError,
   NotFoundError,
   TooManyRequestsError,
@@ -58,6 +59,24 @@ export const formatUserDto = (user) => ({
   lastLoginAt: user.lastLoginAt ?? null,
   createdAt: user.createdAt,
 });
+
+export const register = async ({ name, email, password, phone, address }) => {
+  const passwordHash = await hashPassword(password);
+  try {
+    await prisma.user.create({
+      data: {
+        name, email, passwordHash, phone, address: address ?? null,
+        role: "CUSTOMER", isActive: true, isVerified: true,
+      },
+    });
+  } catch (error) {
+    if (error.code === "P2002") {
+      throw new ConflictError("Email sudah terdaftar. Silakan masuk atau gunakan email lain.", "EMAIL_ALREADY_REGISTERED");
+    }
+    throw error;
+  }
+  return { message: "Akun berhasil dibuat. Silakan masuk." };
+};
 
 /**
  * Autentikasi email + password dengan dummyCompare, password-check-first, dan lockout 5 gagal -> 15 menit.
@@ -127,13 +146,6 @@ export const login = async ({ email, password, meta = {} }) => {
     );
   }
 
-  if (!user.isVerified) {
-    throw new ForbiddenError(
-      "Akun belum diverifikasi. Silakan verifikasi kode OTP terlebih dahulu.",
-      "ACCOUNT_NOT_VERIFIED"
-    );
-  }
-
   return prisma.$transaction(async (tx) => {
     const claimed = await tx.user.updateMany({
       where: {
@@ -141,10 +153,9 @@ export const login = async ({ email, password, meta = {} }) => {
         passwordHash: user.passwordHash,
         tokenVersion: user.tokenVersion,
         isActive: true,
-        isVerified: true,
         OR: [{ lockedUntil: null }, { lockedUntil: { lte: now } }],
       },
-      data: { failedLoginCount: 0, lockedUntil: null, lastLoginAt: now },
+      data: { failedLoginCount: 0, lockedUntil: null, lastLoginAt: now, isVerified: true },
     });
     if (claimed.count !== 1) {
       throw new UnauthorizedError(

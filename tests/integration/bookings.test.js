@@ -136,7 +136,7 @@ describe("Bookings API integration (/api/v1/bookings & /api/v1/outlets/:id/avail
     }
   });
 
-  it("checks availability, creates booking, retrieves QR, and cancels successfully", async () => {
+  it("checks availability, creates booking, enforces ownership, and cancels successfully", async () => {
     if (!dbReady) return;
     // 1. Cek availability slot
     const availRes = await request(app)
@@ -173,7 +173,7 @@ describe("Bookings API integration (/api/v1/bookings & /api/v1/outlets/:id/avail
     expect(detailRes.status).toBe(200);
     expect(detailRes.body.data.id).toBe(bookingId);
 
-    // 4. Customer lain tidak bisa melihat QR / booking -> 404
+    // 4. Customer lain tidak bisa melihat booking -> 404
     const idorRes = await request(app)
       .get(`/api/v1/bookings/${bookingId}`)
       .set("Authorization", `Bearer ${otherCustomerToken}`);

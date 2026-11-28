@@ -35,25 +35,20 @@ Tallero Auto menggunakan kombinasi dua token untuk menjaga keseimbangan antara k
 
 ## 3. Diagram Alur Autentikasi (Mermaid)
 
-### 3.1. Alur Registrasi & Verifikasi OTP Pelanggan
+### 3.1. Alur Registrasi dan Login Pelanggan
 ```mermaid
 sequenceDiagram
     autonumber
     actor C as Pelanggan (App/Web)
     participant API as Backend API
     participant DB as PostgreSQL
-    participant Mail as SMTP Gmail
 
     C->>API: POST /auth/register (nama, email, no_hp, password)
-    API->>DB: Cek email (anti-enumeration)
-    API->>DB: Buat user CUSTOMER (isVerified: false)
-    API->>DB: Simpan HMAC-SHA256 OTP (TTL 10m)
-    API->>Mail: Kirim kode OTP 6-digit ke email
-    API-->>C: 201 Created ("OTP telah dikirimkan ke email")
-    
-    C->>API: POST /auth/verify-otp (email, otp 6-digit)
-    API->>DB: Verifikasi hash OTP via timingSafeEqual
-    API->>DB: Update user: isVerified = true, hapus OTP
+    API->>DB: Cek email dan buat user CUSTOMER aktif
+    API-->>C: 201 Created (akun dapat langsung digunakan)
+
+    C->>API: POST /auth/login (email, password)
+    API->>DB: Verifikasi password
     API->>DB: Terbitkan family Refresh Token
     API-->>C: 200 OK (Set-Cookie / JSON body tokens + profil)
 ```
@@ -193,8 +188,6 @@ api.interceptors.response.use(
 | HTTP Status | `error.code` | Penyebab di Server | Rekomendasi Tindakan di UI |
 |:---:|:---|:---|:---|
 | **400** | `VALIDATION_ERROR` | Format email salah, password kurang dari 8 karakter, atau nomor telepon tidak sesuai regex. | Tampilkan pesan validasi tepat di bawah field input formulir. |
-| **400** | `INVALID_OTP` | Digit OTP salah atau sudah lewat batas 10 menit. | Bersihkan input OTP, beri pesan "Kode OTP tidak valid atau kedaluwarsa". |
-| **400** | `MAX_OTP_ATTEMPTS_EXCEEDED`| Salah memasukkan OTP 5 kali berturut-turut. Kode hangus. | Kunci input OTP, tampilkan tombol "Kirim Ulang OTP Baru". |
 | **400** | `INVALID_RESET_TOKEN` | Token reset password dari email sudah pernah dipakai atau lewat dari 30 menit. | Tampilkan halaman error "Tautan tidak valid", sediakan tombol minta tautan baru. |
 | **401** | `INVALID_CREDENTIALS` | Email atau password tidak cocok saat login. | Tampilkan peringatan merah "Email atau password yang Anda masukkan salah". |
 | **401** | `UNAUTHORIZED` | Access token kedaluwarsa atau signature rusak. | Picu alur refresh token transparan di background. |
@@ -202,7 +195,5 @@ api.interceptors.response.use(
 | **403** | `ACCOUNT_DEACTIVATED` | Akun dinonaktifkan oleh administrator. | Tampilkan pesan "Akun Anda telah dinonaktifkan. Hubungi admin cabang". |
 | **403** | `PASSWORD_CHANGE_REQUIRED` | Staf baru login pertama kali (`mustChangePassword: true`). | Langsung alihkan layar ke formulir Ganti Password. Kunci menu navigasi lain. |
 | **429** | `ACCOUNT_LOCKED` | Gagal login 5 kali berturut-turut. Akun dikunci selama 15 menit. | Nonaktifkan tombol login, tampilkan timer hitung mundur 15 menit. |
-| **429** | `OTP_COOLDOWN_ACTIVE` | Menekan tombol kirim ulang OTP sebelum jeda 60 detik selesai. | Nonaktifkan tombol kirim ulang, tampilkan timer countdown 60 detik. |
-| **429** | `OTP_MAX_SENDS_EXCEEDED` | Mencapai batas maksimal 5 kali kirim OTP dalam kurun waktu 1 jam. | Tampilkan peringatan "Batas pengiriman OTP tercapai. Coba lagi dalam 1 jam". |
-| **502** | `EMAIL_DELIVERY_FAILED` | Gangguan koneksi ke gateway SMTP Gmail saat mengirimkan OTP / link reset. | Tampilkan notifikasi "Gagal mengirimkan email, silakan coba beberapa saat lagi". |
+| **502** | `EMAIL_DELIVERY_FAILED` | Gangguan koneksi email saat meminta tautan reset password. | Tampilkan notifikasi "Gagal mengirimkan email, silakan coba beberapa saat lagi". |
 

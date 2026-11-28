@@ -310,22 +310,7 @@ describe("Fase 5 Workshop Flow & Queue Tests", () => {
     });
   });
 
-  describe("Check-in via QR Code", () => {
-    it("menolak check-in bila payload QR dipalsukan (tampered signature)", async () => {
-      const actor = { id: 20, role: "MECHANIC", outletId: 1 };
-      const tamperedPayload = "TLR-20261120-ABC123.0000000000000000";
-
-      await expect(
-        bookingsService.checkInBooking({
-          actor,
-          data: { qrPayload: tamperedPayload },
-        })
-      ).rejects.toMatchObject({
-        statusCode: 400,
-        code: "INVALID_QR_PAYLOAD",
-      });
-    });
-
+  describe("Check-in manual oleh staf", () => {
     it("menolak check-in oleh mekanik yang bertugas di outlet berbeda", async () => {
       const code = "TLR-20261120-XYZ999";
       const scheduledAt = DateTime.now()
@@ -344,14 +329,13 @@ describe("Fase 5 Workshop Flow & Queue Tests", () => {
         slotEndAt: new Date(scheduledAt.getTime() + 3600000),
       });
 
-      const qrPayload = bookingsService.generateBookingQrPayload(code);
       // Mekanik 30 berasal dari Outlet 2 (Bandung)
       const actor = { id: 30, role: "MECHANIC", outletId: 2 };
 
       await expect(
         bookingsService.checkInBooking({
           actor,
-          data: { qrPayload },
+          data: { code },
         })
       ).rejects.toMatchObject({
         statusCode: 403,
@@ -359,7 +343,7 @@ describe("Fase 5 Workshop Flow & Queue Tests", () => {
       });
     });
 
-    it("menolak check-in di luar hari-H (tanggal jadwal berbeda)", async () => {
+    it("mengizinkan check-in staf saat pelanggan datang lebih awal dari jadwal", async () => {
       const code = "TLR-20261125-FUT001";
       // Jadwal besok
       const scheduledAt = DateTime.now()
@@ -379,18 +363,11 @@ describe("Fase 5 Workshop Flow & Queue Tests", () => {
         slotEndAt: new Date(scheduledAt.getTime() + 3600000),
       });
 
-      const qrPayload = bookingsService.generateBookingQrPayload(code);
       const actor = { id: 20, role: "MECHANIC", outletId: 1 };
 
-      await expect(
-        bookingsService.checkInBooking({
-          actor,
-          data: { qrPayload },
-        })
-      ).rejects.toMatchObject({
-        statusCode: 422,
-        code: "CHECKIN_DATE_MISMATCH",
-      });
+      const checkedIn = await bookingsService.checkInBooking({ actor, data: { code } });
+      expect(checkedIn.status).toBe("CHECKED_IN");
+      expect(checkedIn.queueNumber).toBe(1);
     });
 
     it("berhasil memproses check-in pada hari-H: alokasi nomor antrian atomik dan update odometer", async () => {
@@ -412,12 +389,11 @@ describe("Fase 5 Workshop Flow & Queue Tests", () => {
         slotEndAt: new Date(scheduledAt.getTime() + 3600000),
       });
 
-      const qrPayload = bookingsService.generateBookingQrPayload(code);
       const actor = { id: 20, role: "MECHANIC", outletId: 1 };
 
       const checkedIn = await bookingsService.checkInBooking({
         actor,
-        data: { qrPayload, odometerKm: 48500, now: testNowDt.toJSDate() },
+        data: { code, odometerKm: 48500, now: testNowDt.toJSDate() },
       });
 
       expect(checkedIn.status).toBe("CHECKED_IN");
@@ -426,7 +402,7 @@ describe("Fase 5 Workshop Flow & Queue Tests", () => {
       expect(mock.tables.vehicle[0].lastOdometerKm).toBe(48500);
     });
 
-    it("berhasil memproses check-in langsung via kode booking tanpa barcode/QR", async () => {
+    it("berhasil memproses check-in lewat kode booking", async () => {
       const code = "TLR-20261120-DIRECT";
       const testNowDt = DateTime.now()
         .setZone(outletTz)

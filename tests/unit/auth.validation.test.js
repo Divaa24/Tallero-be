@@ -6,7 +6,6 @@ import {
   registerSchema,
   signedFileSchema,
   updateMeSchema,
-  verifyOtpSchema,
 } from "../../src/validations/auth.validation.js";
 
 describe("auth.validation schemas", () => {
@@ -67,9 +66,7 @@ describe("auth.validation schemas", () => {
     ).toBe(false);
   });
 
-  it("validates OTP 6-digit format, login, changePassword, updateMe, and signedFile", () => {
-    expect(verifyOtpSchema.body.safeParse({ email: "a@b.com", code: "012345" }).success).toBe(true);
-    expect(verifyOtpSchema.body.safeParse({ email: "a@b.com", code: "12345" }).success).toBe(false);
+  it("validates login, changePassword, updateMe, and signedFile", () => {
     expect(loginSchema.body.safeParse({ email: "USER@B.COM", password: "x" }).success).toBe(true);
 
     expect(

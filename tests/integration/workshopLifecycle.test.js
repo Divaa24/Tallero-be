@@ -50,10 +50,6 @@ describe("Real HTTP workshop lifecycle and regression guards", () => {
     expect(create.status).toBe(201);
     const id = create.body.data.id;
     const code = create.body.data.code;
-    const qr = await call(f.customer, "get", `/bookings/${id}/qr`);
-    expect(qr.status).toBe(200);
-    expect(qr.body.data.qrPayload).toMatch(new RegExp(`^${code}\\.[0-9a-f]{16}$`));
-    expect((await call(f.otherCustomer, "get", `/bookings/${id}/qr`)).status).toBe(404);
     expect((await call(f.otherCustomer, "get", `/bookings/${id}`)).status).toBe(404);
     expect((await call(f.admin, "post", `/bookings/${id}/assign`, { mechanicId: f.mechanic.id })).status).toBe(200);
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -223,6 +219,30 @@ describe("Real HTTP workshop lifecycle and regression guards", () => {
     const res = await call(f.admin, "get", `/admin/reports/summary?from=${date}&to=${date}`);
     expect(res.status).toBe(200);
     expect(res.body.data.revenue).toMatchObject({ gross: 100000, refunds: 100000, net: 0 });
+    const transactions = await call(f.admin, "get", `/admin/reports/transactions?from=${date}&to=${date}`);
+    expect(transactions.status).toBe(200);
+    expect(transactions.body.data).toEqual(expect.arrayContaining([expect.objectContaining({ status: "REFUNDED", amount: 100000, bookingCode: booking.code })]));
+  });
+
+  it("reuses an active Snap link for invoice and tip instead of cancelling the earlier link", async () => {
+    const booking = await readyBooking(f);
+    const gateway = vi.spyOn(midtrans, "createSnapTransaction").mockImplementation(async ({ orderId }) => ({
+      token: `token-${orderId}`,
+      redirectUrl: `https://app.sandbox.midtrans.com/snap/v4/redirection/token-${orderId}`,
+    }));
+    const invoice1 = await call(f.customer, "post", `/bookings/${booking.id}/payments/midtrans`, {});
+    const invoice2 = await call(f.customer, "post", `/bookings/${booking.id}/payments/midtrans`, {});
+    expect(invoice1.status).toBe(201);
+    expect(invoice2.status).toBe(201);
+    expect(invoice2.body.data.orderId).toBe(invoice1.body.data.orderId);
+    expect(await prisma.payment.count({ where: { bookingId: booking.id, type: "INVOICE" } })).toBe(1);
+    const tip1 = await call(f.customer, "post", `/bookings/${booking.id}/tips`, { amount: 10000 });
+    const tip2 = await call(f.customer, "post", `/bookings/${booking.id}/tips`, { amount: 10000 });
+    expect(tip1.status).toBe(201);
+    expect(tip2.status).toBe(201);
+    expect(tip2.body.data.orderId).toBe(tip1.body.data.orderId);
+    expect(await prisma.payment.count({ where: { bookingId: booking.id, type: "TIP" } })).toBe(1);
+    expect(gateway).toHaveBeenCalledTimes(2);
   });
 
   it("reconciles expired local pending payments", async () => {
@@ -250,5 +270,17 @@ describe("Real HTTP workshop lifecycle and regression guards", () => {
     expect((await prisma.payment.findUnique({ where: { orderId: "overdue-order" } })).status).toBe(
       "EXPIRED"
     );
+  });
+
+  it("closes an abandoned expired Snap page that never became a Core transaction", async () => {
+    const booking = await readyBooking(f);
+    await prisma.payment.create({ data: {
+      bookingId: booking.id, type: "TIP", method: "MIDTRANS", orderId: "abandoned-tip",
+      amount: 10000, status: "PENDING", expiresAt: new Date(Date.now() - 3600000),
+    } });
+    vi.spyOn(midtrans, "getStatus").mockRejectedValue(Object.assign(new Error("not found"), { code: "PAYMENT_NOT_FOUND" }));
+    const result = await runPaymentSync();
+    expect(result.updated).toBe(1);
+    expect((await prisma.payment.findUnique({ where: { orderId: "abandoned-tip" } })).status).toBe("EXPIRED");
   });
 });

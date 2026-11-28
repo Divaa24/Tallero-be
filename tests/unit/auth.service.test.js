@@ -1,13 +1,10 @@
 import crypto from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import prisma, { withDeleted } from "../../src/config/prisma.js";
-import env from "../../src/config/env.js";
 import * as mailService from "../../src/services/mail.service.js";
-import * as registrationOtp from "../../src/services/registrationOtp.service.js";
 import * as authService from "../../src/services/auth.service.js";
 import * as sessionTokens from "../../src/services/sessionTokens.service.js";
-import { BadGatewayError } from "../../src/utils/errors.js";
-import { hashPassword, hmacSha256, sha256, verifyPassword } from "../../src/utils/crypto.js";
+import { hashPassword, sha256, verifyPassword } from "../../src/utils/crypto.js";
 
 const buildMockStore = () => {
   let seq = 1;
@@ -166,74 +163,19 @@ describe("auth security flows (mocked DB & mail)", () => {
     });
   });
 
-  it("registers CUSTOMER, stores HMAC OTP, prevents enumeration on verified email, and cleans OTP on 502 mail error", async () => {
-    const res1 = await registrationOtp.register({
+  it("registers an active customer without email delivery or OTP", async () => {
+    const result = await authService.register({
       name: "Budi",
       email: "budi@example.com",
       password: "Password123",
       phone: "+6281234567890",
     });
-
+    expect(result.message).toContain("berhasil");
     expect(store.users).toHaveLength(1);
-    expect(store.users[0].role).toBe("CUSTOMER");
-    expect(store.registrationOtps).toHaveLength(1);
-
-    const otpMatch = sentMails[0].text.match(/\b(\d{6})\b/);
-    expect(otpMatch).toBeTruthy();
-    const otpCode = otpMatch[1];
-    expect(store.registrationOtps[0].codeHash).toBe(hmacSha256(otpCode, env.OTP_HMAC_SECRET));
-    expect(store.registrationOtps[0].codeHash).not.toBe(otpCode);
-
-    // Wrong OTP 5 times locks out that OTP
-    for (let i = 0; i < 5; i++) {
-      await expect(
-        registrationOtp.verifyOtp({ email: "budi@example.com", code: "999999" })
-      ).rejects.toMatchObject({ statusCode: 400, code: "INVALID_OTP" });
-    }
-    expect(store.registrationOtps[0].attempts).toBe(5);
-    expect(store.registrationOtps[0].consumedAt).not.toBeNull();
-
-    // Even valid OTP code now fails because max attempts exceeded -> consumed
-    await expect(
-      registrationOtp.verifyOtp({ email: "budi@example.com", code: otpCode })
-    ).rejects.toMatchObject({ statusCode: 400, code: "INVALID_OTP" });
-
-    // Resend within 60s hits cooldown
-    await expect(registrationOtp.resendOtp({ email: "budi@example.com" })).rejects.toMatchObject({
-      statusCode: 429,
-      code: "OTP_COOLDOWN",
-    });
-
-    // Age previous OTP past cooldown and test 502 mail error cleans failed OTP row
-    store.registrationOtps[0].createdAt = new Date(Date.now() - 120 * 1000);
-    vi.spyOn(mailService, "sendMail").mockRejectedValueOnce(
-      new BadGatewayError("Mail down", "EMAIL_DELIVERY_FAILED")
-    );
-    await expect(registrationOtp.resendOtp({ email: "budi@example.com" })).rejects.toMatchObject({
-      statusCode: 502,
-      code: "EMAIL_DELIVERY_FAILED",
-    });
-    expect(store.registrationOtps).toHaveLength(1);
-
-    // Immediate resend succeeds because failed OTP was removed
-    await registrationOtp.resendOtp({ email: "budi@example.com" });
-    const otp2 = sentMails[1].text.match(/\b(\d{6})\b/)[1];
-    const verified = await registrationOtp.verifyOtp({ email: "budi@example.com", code: otp2 });
-    expect(verified.accessToken).toBeTypeOf("string");
-    expect(verified.refreshToken).toBeTypeOf("string");
-    expect(verified.user.isVerified).toBe(true);
-    expect(verified.user.passwordHash).toBeUndefined();
-
-    // Registering same verified email returns identical message without sending new mail or modifying user
-    const res2 = await registrationOtp.register({
-      name: "Spoofer",
-      email: "budi@example.com",
-      password: "Password999",
-      phone: "+628111111111",
-    });
-    expect(res2).toEqual(res1);
-    expect(sentMails).toHaveLength(2);
-    expect(store.users[0].name).toBe("Budi");
+    expect(store.users[0]).toMatchObject({ role: "CUSTOMER", isActive: true, isVerified: true });
+    expect(sentMails).toHaveLength(0);
+    const session = await authService.login({ email: "budi@example.com", password: "Password123" });
+    expect(session.accessToken).toBeTypeOf("string");
   });
 
   it("enforces login security: dummyCompare on missing user, password check before status leak, and 5-fail lockout", async () => {

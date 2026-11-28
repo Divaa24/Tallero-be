@@ -54,14 +54,6 @@ export const generateRandomToken = (byteLength = 48) => {
 };
 
 /**
- * Menghasilkan kode OTP numerik 6 digit (000000 - 999999) dengan zero-padding
- * @returns {string}
- */
-export const generateNumericOtp = () => {
-  return crypto.randomInt(0, 1_000_000).toString().padStart(6, "0");
-};
-
-/**
  * Menghitung hash SHA-256 dalam format hex
  * @param {string} value
  * @returns {string}
@@ -116,7 +108,6 @@ export default {
   verifyPassword,
   dummyCompare,
   generateRandomToken,
-  generateNumericOtp,
   sha256,
   hmacSha256,
   safeCompare,

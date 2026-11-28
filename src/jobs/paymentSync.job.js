@@ -54,6 +54,16 @@ export const runPaymentSync = async () => {
         updatedCount++;
       }
     } catch (err) {
+      // Sesi Snap yang ditinggalkan dapat tidak pernah muncul di Core API.
+      // Setelah batas lokal lewat, tutup percobaan tersebut agar laporan akurat.
+      if (err.code === "PAYMENT_NOT_FOUND" && payment.expiresAt && payment.expiresAt <= now) {
+        const expired = await prisma.payment.updateMany({
+          where: { id: payment.id, status: "PENDING" },
+          data: { status: "EXPIRED" },
+        });
+        updatedCount += expired.count;
+        continue;
+      }
       logger.warn(
         { err: err.message, orderId: payment.orderId, paymentId: payment.id },
         "Gagal menyinkronkan status pembayaran dari Midtrans (diabaikan)"

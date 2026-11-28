@@ -29,6 +29,11 @@ export const getSummary = async (req, res) => {
   return sendSuccess(res, { data });
 };
 
+export const getTransactions = async (req, res) => {
+  const data = await reportsService.getFinancialTransactions(req.valid.query);
+  return sendSuccess(res, { data });
+};
+
 /**
  * GET /api/v1/admin/reports/export
  */
@@ -48,6 +53,7 @@ export const exportData = async (req, res) => {
 export default {
   getDashboard,
   getSummary,
+  getTransactions,
   exportData,
 };
 

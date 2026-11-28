@@ -1,6 +1,5 @@
 import env from "../config/env.js";
 import { sendSuccess } from "../utils/response.js";
-import * as registrationOtp from "../services/registrationOtp.service.js";
 import * as authService from "../services/auth.service.js";
 import * as sessionTokens from "../services/sessionTokens.service.js";
 
@@ -37,20 +36,7 @@ const sendSessionResponse = (req, res, sessionData) => {
 };
 
 export const register = async (req, res) => {
-  const data = await registrationOtp.register(req.valid.body);
-  return sendSuccess(res, { data });
-};
-
-export const verifyOtp = async (req, res) => {
-  const data = await registrationOtp.verifyOtp({
-    ...req.valid.body,
-    meta: extractClientMeta(req),
-  });
-  return sendSessionResponse(req, res, data);
-};
-
-export const resendOtp = async (req, res) => {
-  const data = await registrationOtp.resendOtp(req.valid.body);
+  const data = await authService.register(req.valid.body);
   return sendSuccess(res, { data });
 };
 

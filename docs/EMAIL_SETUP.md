@@ -1,6 +1,6 @@
-# Gmail OAuth2 untuk email OTP dan reset password
+# Gmail OAuth2 untuk email reset password
 
-OTP dibuat dan diverifikasi oleh backend. Google OAuth2 memberi backend izin untuk mengirim email dari akun `GMAIL_USER` melalui Gmail SMTP; ini bukan login Google untuk pelanggan.
+Google OAuth2 memberi backend izin untuk mengirim tautan reset password dari akun `GMAIL_USER` melalui Gmail SMTP; ini bukan login Google untuk pelanggan. Registrasi pelanggan saat ini langsung aktif tanpa email verifikasi.
 
 ## Konfigurasi Google Cloud dan Playground
 

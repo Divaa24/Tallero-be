@@ -92,52 +92,6 @@
           }
         },
         {
-          "name": "[POST] /auth/verify-otp - Verifikasi OTP 6 digit registrasi",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/auth/verify-otp",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "verify-otp"
-              ]
-            },
-            "description": "Verifikasi OTP 6 digit registrasi"
-          }
-        },
-        {
-          "name": "[POST] /auth/resend-otp - Kirim ulang OTP registrasi (cooldown 60s)",
-          "request": {
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/auth/resend-otp",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "auth",
-                "resend-otp"
-              ]
-            },
-            "description": "Kirim ulang OTP registrasi (cooldown 60s)"
-          }
-        },
-        {
           "name": "[POST] /auth/login - Login dengan email dan password",
           "request": {
             "method": "POST",
@@ -949,30 +903,6 @@
           }
         },
         {
-          "name": "[GET] /bookings/{id}/qr - Bukti QR check-in milik pelanggan",
-          "request": {
-            "method": "GET",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "url": {
-              "raw": "{{baseUrl}}/bookings/:id/qr",
-              "host": [
-                "{{baseUrl}}"
-              ],
-              "path": [
-                "bookings",
-                ":id",
-                "qr"
-              ]
-            },
-            "description": "Bukti QR check-in milik pelanggan"
-          }
-        },
-        {
           "name": "[POST] /bookings/{id}/assign - Tugaskan mekanik penanggung jawab booking (Admin)",
           "request": {
             "method": "POST",
@@ -1069,7 +999,7 @@
           }
         },
         {
-          "name": "[PATCH] /bookings/{id}/inspection - Simpan catatan inspeksi teknis awal/akhir mekanik",
+          "name": "[PATCH] /bookings/{id}/inspection - Simpan odometer atau catatan inspeksi opsional",
           "request": {
             "method": "PATCH",
             "header": [
@@ -1089,7 +1019,7 @@
                 "inspection"
               ]
             },
-            "description": "Simpan catatan inspeksi teknis awal/akhir mekanik"
+            "description": "Simpan odometer atau catatan inspeksi opsional"
           }
         },
         {
@@ -2603,6 +2533,30 @@
               ]
             },
             "description": "Laporan rekapitulasi performa bisnis bengkel"
+          }
+        },
+        {
+          "name": "[GET] /admin/reports/transactions - Riwayat transaksi yang dibuat pada periode laporan",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/admin/reports/transactions",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reports",
+                "transactions"
+              ]
+            },
+            "description": "Riwayat transaksi yang dibuat pada periode laporan"
           }
         },
         {

@@ -22,7 +22,6 @@ const envSchema = z
 
     JWT_SECRET: z.string().min(32, "JWT_SECRET wajib diisi dan minimal 32 karakter"),
     SIGNED_URL_SECRET: z.string().min(32, "SIGNED_URL_SECRET wajib diisi dan minimal 32 karakter"),
-    OTP_HMAC_SECRET: z.string().min(32, "OTP_HMAC_SECRET wajib diisi dan minimal 32 karakter"),
 
     CORS_ORIGINS: z
       .string()
@@ -57,6 +56,7 @@ const envSchema = z
 
     MIDTRANS_SERVER_KEY: z.string().min(1, "MIDTRANS_SERVER_KEY wajib diisi"),
     MIDTRANS_CLIENT_KEY: z.string().min(1, "MIDTRANS_CLIENT_KEY wajib diisi"),
+    MIDTRANS_SIGNATURE_SECRET_KEY: z.string().min(1).optional(),
     MIDTRANS_IS_PRODUCTION: z
       .union([z.boolean(), z.string()])
       .transform((val) => val === true || val === "true")

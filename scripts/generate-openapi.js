@@ -112,28 +112,7 @@ export const ALL_ENDPOINTS = [
       password: z.string().min(8).openapi({ example: "CustomerTallero123!" }),
       phone: z.string().openapi({ example: "+6281234567890" }),
     }),
-    responses: jsonResponses(z.object({ email: z.string() }), "Registrasi berhasil", 201),
-  },
-  {
-    method: "post",
-    path: "/auth/verify-otp",
-    tags: ["Auth"],
-    summary: "Verifikasi OTP 6 digit registrasi",
-    auth: false,
-    body: z.object({
-      email: z.string().email().openapi({ example: "budi@tallero.test" }),
-      otp: z.string().length(6).openapi({ example: "123456" }),
-    }),
-    responses: jsonResponses(z.object({ verified: z.boolean() }), "OTP valid"),
-  },
-  {
-    method: "post",
-    path: "/auth/resend-otp",
-    tags: ["Auth"],
-    summary: "Kirim ulang OTP registrasi (cooldown 60s)",
-    auth: false,
-    body: z.object({ email: z.string().email().openapi({ example: "budi@tallero.test" }) }),
-    responses: jsonResponses(z.object({ sent: z.boolean() })),
+    responses: jsonResponses(z.object({ message: z.string() }), "Akun siap digunakan"),
   },
   {
     method: "post",
@@ -442,7 +421,6 @@ export const ALL_ENDPOINTS = [
     body: z.object({
       code: z.string().optional(),
       bookingId: z.number().int().optional(),
-      qrPayload: z.string().optional(),
       odometerKm: z.number().int().optional(),
     }),
     responses: jsonResponses(z.object({ bookingId: z.number(), queueNumber: z.number() })),
@@ -485,15 +463,6 @@ export const ALL_ENDPOINTS = [
     responses: jsonResponses(z.object({ queueNumber: z.number(), position: z.number() })),
   },
   {
-    method: "get",
-    path: "/bookings/{id}/qr",
-    tags: ["Bookings"],
-    summary: "Bukti QR check-in milik pelanggan",
-    auth: true,
-    params: z.object({ id: z.coerce.number() }),
-    responses: jsonResponses(z.object({ code: z.string(), qrPayload: z.string() })),
-  },
-  {
     method: "post",
     path: "/bookings/{id}/assign",
     tags: ["Bookings"],
@@ -534,10 +503,10 @@ export const ALL_ENDPOINTS = [
     method: "patch",
     path: "/bookings/{id}/inspection",
     tags: ["Bookings"],
-    summary: "Simpan catatan inspeksi teknis awal/akhir mekanik",
+    summary: "Simpan odometer atau catatan inspeksi opsional",
     auth: true,
     params: z.object({ id: z.coerce.number() }),
-    body: z.object({ inspectionNotes: z.string() }),
+    body: z.object({ odometerKm: z.number().int().positive().max(2147483647).optional(), staffNotes: z.string().max(1000).optional() }),
     responses: jsonResponses(z.object({ id: z.number() })),
   },
   {
@@ -1180,6 +1149,14 @@ export const ALL_ENDPOINTS = [
   },
   {
     method: "get",
+    path: "/admin/reports/transactions",
+    tags: ["Admin Analytics"],
+    summary: "Riwayat transaksi yang dibuat pada periode laporan",
+    auth: true,
+    responses: jsonResponses(z.array(z.object({ id: z.number(), bookingCode: z.string(), amount: z.number(), status: z.string() }))),
+  },
+  {
+    method: "get",
     path: "/admin/reports/export",
     tags: ["Admin Analytics"],
     summary: "Ekspor laporan ke format CSV / XLSX",
@@ -1255,7 +1232,7 @@ export const exportFiles = () => {
   // 1. docs/openapi.json
   const openApiPath = path.join(docsDir, "openapi.json");
   fs.writeFileSync(openApiPath, JSON.stringify(openapiSpec, null, 2), "utf8");
-  console.log(`✅ OpenAPI Spec (106 endpoints) berhasil diekspor ke: ${openApiPath}`);
+  console.log(`✅ OpenAPI Spec (${ALL_ENDPOINTS.length} endpoints) berhasil diekspor ke: ${openApiPath}`);
 
   // 2. Postman Collection
   // Buat grup folder berdasarkan Tag
@@ -1346,7 +1323,7 @@ export const exportFiles = () => {
 
   const postmanPath = path.join(docsDir, "tallero-auto.postman_collection.json");
   fs.writeFileSync(postmanPath, JSON.stringify(postmanCollection, null, 2), "utf8");
-  console.log(`✅ Postman Collection (106 endpoints) berhasil diekspor ke: ${postmanPath}`);
+  console.log(`✅ Postman Collection (${ALL_ENDPOINTS.length} endpoints) berhasil diekspor ke: ${postmanPath}`);
 
   // 3. Postman Environment
   const postmanEnvironment = {

@@ -395,6 +395,37 @@ export const getReportsSummary = async ({ from, to, outletId }) => {
   };
 };
 
+/** Riwayat transaksi yang dibuat pada periode laporan, termasuk percobaan gagal. */
+export const getFinancialTransactions = async ({ from, to, outletId }) => {
+  const start = DateTime.fromISO(from, { zone: RULES.TIMEZONE }).startOf("day").toUTC().toJSDate();
+  const end = DateTime.fromISO(to, { zone: RULES.TIMEZONE }).endOf("day").toUTC().toJSDate();
+  const payments = await prisma.payment.findMany({
+    where: {
+      createdAt: { gte: start, lte: end },
+      ...(outletId ? { booking: { outletId } } : {}),
+    },
+    select: {
+      id: true, type: true, method: true, status: true, amount: true,
+      createdAt: true, paidAt: true, expiresAt: true,
+      booking: { select: { code: true, outlet: { select: { name: true } } } },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 100,
+  });
+  return payments.map((payment) => ({
+    id: payment.id,
+    type: payment.type,
+    method: payment.method,
+    status: payment.status,
+    amount: payment.amount,
+    createdAt: payment.createdAt,
+    paidAt: payment.paidAt,
+    expiresAt: payment.expiresAt,
+    bookingCode: payment.booking?.code || "-",
+    outletName: payment.booking?.outlet?.name || "-",
+  }));
+};
+
 /**
  * Ekspor dataset laporan ke CSV, XLSX, atau PDF.
  */
@@ -454,6 +485,7 @@ export const exportReport = async ({ type, format, from, to, outletId, res, acto
 export default {
   getDashboardMetrics,
   getReportsSummary,
+  getFinancialTransactions,
   exportReport,
   sanitizeCell,
 };

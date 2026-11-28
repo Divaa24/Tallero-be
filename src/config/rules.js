@@ -27,11 +27,7 @@ export const RULES = Object.freeze({
   TIP_WINDOW_DAYS: 7, // Periode boleh memberikan tip setelah servis (hari)
   REVIEW_WINDOW_DAYS: 30, // Periode boleh memberikan review setelah servis (hari)
 
-  // Otentikasi, OTP & Keamanan
-  OTP_TTL_MIN: 10, // Masa berlaku OTP (10 menit)
-  OTP_MAX_ATTEMPTS: 5, // Maksimal 5 kali salah input OTP sebelum hangus
-  OTP_RESEND_COOLDOWN_SEC: 60, // Cooldown kirim ulang OTP (60 detik)
-  OTP_MAX_SENDS_PER_HOUR: 5, // Maksimal 5 kirim OTP per jam per user
+  // Otentikasi & Keamanan
   LOGIN_MAX_FAILS: 5, // Lockout akun setelah 5 kali gagal login berturut-turut
   LOCK_MINUTES: 15, // Durasi lockout akun (15 menit)
   BCRYPT_SALT_ROUNDS: 12, // Hashing cost untuk bcrypt
@@ -44,7 +40,7 @@ export const RULES = Object.freeze({
   PASSWORD_RESET_TTL_MIN: 30, // Reset password link TTL (30 menit)
 
   // Transaksi & Pembayaran
-  PAYMENT_EXPIRY_MIN: 60, // Batas waktu pelunasan invoice Midtrans Snap (60 menit)
+  PAYMENT_EXPIRY_MIN: 18 * 60, // Jendela lokal konservatif; Snap memakai masa berlaku bawaan provider
 
   // Reminder & Laporan
   REMINDER_LEAD_DAYS: 7, // H-7 reminder servis berkala

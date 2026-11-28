@@ -16,10 +16,8 @@ import {
   logoutSchema,
   refreshSchema,
   registerSchema,
-  resendOtpSchema,
   resetPasswordSchema,
   updateMeSchema,
-  verifyOtpSchema,
 } from "../validations/auth.validation.js";
 import * as authController from "../controllers/auth.controller.js";
 
@@ -32,20 +30,6 @@ authRouter.post(
   validate(registerSchema),
   authEmailRateLimiter,
   authController.register
-);
-authRouter.post(
-  "/verify-otp",
-  authIpRateLimiter,
-  validate(verifyOtpSchema),
-  authEmailRateLimiter,
-  authController.verifyOtp
-);
-authRouter.post(
-  "/resend-otp",
-  authIpRateLimiter,
-  validate(resendOtpSchema),
-  authEmailRateLimiter,
-  authController.resendOtp
 );
 authRouter.post("/login", validate(loginSchema), loginRateLimiter, authController.login);
 authRouter.post("/refresh", refreshRateLimiter, validate(refreshSchema), authController.refresh);

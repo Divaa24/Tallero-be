@@ -1,4 +1,4 @@
-> Verifikasi terbaru: [VERIFICATION_2026-11-18.md](VERIFICATION_2026-11-18.md). Kesimpulan pengujian lama di bawah ini bersifat historis.
+> Arsip audit sebelum integrasi. Rute OTP dan QR sudah dihapus sesuai [ADR-026](DECISIONS.md); lihat [FLOW.md](FLOW.md) dan [openapi.json](openapi.json) untuk alur aktif.
 
 # TALLERO AUTO — INTEGRATION AUDIT & GAP ANALYSIS (FASE I-0)
 

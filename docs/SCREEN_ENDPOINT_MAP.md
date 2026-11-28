@@ -1,5 +1,7 @@
 # TALLERO AUTO — PEMETAAN LAYAR KE ENDPOINT API (SCREEN_ENDPOINT_MAP.md)
 
+> Arsip rancangan awal. Rute OTP dan QR di bawah sudah dinonaktifkan. Gunakan [FLOW.md](FLOW.md) dan [openapi.json](openapi.json) untuk alur dan kontrak API aktif.
+
 Dokumen ini memetakan arsitektur navigasi layar aplikasi **Web Admin Portal** dan **Mobile Apps** terhadap 106 endpoint API Backend **Tallero Auto**, disusun secara berurutan mengikuti perjalanan pengguna (*user journey*).
 
 ---

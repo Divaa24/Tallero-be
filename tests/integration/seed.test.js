@@ -1,7 +1,6 @@
 import { beforeAll, afterAll, describe, it, expect } from "vitest";
 import prisma, { pool } from "../../src/config/prisma.js";
 import { seedDemoData } from "../../prisma/seed.js";
-import { verifyBookingQrPayload } from "../../src/services/bookings.service.js";
 import { resetTestDb } from "../helpers/db.js";
 
 describe("Demo seed against the current PostgreSQL schema", () => {
@@ -15,7 +14,7 @@ describe("Demo seed against the current PostgreSQL schema", () => {
     await pool.end();
   });
   it("creates valid related demo records and remains idempotent", async () => {
-    const first = await seedDemoData();
+    await seedDemoData();
     const counts = async () =>
       Promise.all([
         prisma.user.count(),
@@ -25,7 +24,6 @@ describe("Demo seed against the current PostgreSQL schema", () => {
       ]);
     const before = await counts();
     expect(before.every((n) => n > 0)).toBe(true);
-    expect(verifyBookingQrPayload(first.qrDemo).valid).toBe(true);
     await seedDemoData();
     expect(await counts()).toEqual(before);
   });

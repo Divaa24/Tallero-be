@@ -22,7 +22,7 @@ sequenceDiagram
     C->>FE: Buka Halaman Tagihan Servis (Status: READY_FOR_PICKUP)
     FE->>API: POST /bookings/:id/payments/midtrans (Invoice)
     API->>DB: Validasi status UNPAID & ambil booking.total
-    API->>Midtrans: POST /snap/v1/transactions (gross_amount, item_details, expiry: 60m)
+    API->>Midtrans: POST /snap/v1/transactions (gross_amount, item_details)
     Midtrans-->>API: 201 Created ({ token: snapToken, redirect_url: redirectUrl })
     API->>DB: Simpan Payment(PENDING, type: INVOICE, snapToken)
     API-->>FE: 200 OK ({ snapToken, redirectUrl, grossAmount })
@@ -49,10 +49,10 @@ sequenceDiagram
 
 | Status di Database | Status Midtrans | Arti Operasional | Panduan Tampilan UI |
 |:---|:---|:---|:---|
-| `PENDING` | `pending` | Transaksi telah dibuat, menunggu pelanggan membayar. | Tampilkan tombol "Lanjutkan Pembayaran" atau hitung mundur 60 menit. |
+| `PENDING` | `pending` | Transaksi telah dibuat, menunggu pelanggan membayar. | Tampilkan tombol "Lanjutkan Pembayaran" selama sesi aktif. |
 | `PAID` | `settlement` / `capture` (fraud: `accept`) | Dana telah sukses diterima dan diverifikasi resmi. | Tampilkan badge hijau **"LUNAS"**, buka tombol **"Unduh Faktur PDF"**. |
 | `FAILED` | `deny` / `failure` | Pembayaran ditolak oleh bank penerbit atau algoritma fraud. | Tampilkan pesan merah "Pembayaran gagal, silakan gunakan metode pembayaran lain". |
-| `EXPIRED` | `expire` | Waktu pembayaran telah melampaui batas 60 menit. | Tampilkan pesan "Sesi pembayaran telah kedaluwarsa", sediakan tombol "Bayar Ulang". |
+| `EXPIRED` | `expire` | Sesi pembayaran kedaluwarsa menurut Midtrans atau jendela lokal konservatif. | Tampilkan pesan "Sesi pembayaran telah kedaluwarsa", sediakan tombol "Bayar Ulang". |
 | `CANCELLED` | `cancel` | Transaksi dibatalkan (karena ada transaksi baru atau dibayar tunai). | Transaksi lama tidak dapat dilanjutkan. |
 | `DUPLICATE` | `settlement` (setelah booking `PAID`) | Terjadi pembayaran online susulan padahal booking sudah lunas (mis. dibayar tunai di kasir). | Tampilkan info "Pembayaran terdeteksi ganda, tim bengkel akan segera menghubungi untuk pengembalian dana". |
 
@@ -111,6 +111,10 @@ sequenceDiagram
 
 ## 6. Tata Cara Pengujian Sandbox & Webhook Lokal
 
+Sebelum menguji pembayaran, buka **Midtrans Sandbox → Access Keys** dan salin **Server Key**, **Client Key**, serta **Signature Secret Key** ke `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY`, dan `MIDTRANS_SIGNATURE_SECRET_KEY` di `.env`. Signature Secret Key dipakai untuk memverifikasi notifikasi dan hasil Status API; Server Key tetap dipakai untuk autentikasi API. Setelah mengubah `.env`, mulai ulang backend.
+
+Pastikan jam dan zona waktu Windows tersinkronisasi dengan waktu sebenarnya. QRIS/GoPay memiliki batas bayar bawaan 15 menit setelah metode dipilih; jam perangkat yang maju dapat membuat halaman Snap langsung menampilkan transaksi kedaluwarsa.
+
 ### 6.1. Kartu & Nomor Pembayaran Uji Coba Sandbox Midtrans
 Gunakan kredensial pengujian berikut pada UI Snap Midtrans Sandbox:
 - **Metode Pembayaran**:
@@ -121,8 +125,7 @@ Gunakan kredensial pengujian berikut pada UI Snap Midtrans Sandbox:
     - Masa Berlaku: Bulan & Tahun masa depan (mis. `12/28`)
     - CVV: `123`
     - OTP Simulator: `112233`
-  - **QRIS Sandbox**: Unduh gambar QR simulator dan lakukan simulasi bayar di simulator Midtrans:
-    `https://simulator.sandbox.midtrans.com/qris/index`
+  - **QRIS Sandbox**: Di halaman Snap, klik kanan pada gambar QR lalu pilih **Copy image address**. Tempel URL gambar asli (biasanya berawal `https://merchants-app.sbx.midtrans.com/v4/qris/` dan berakhir `/qr-code`) di [QRIS Simulator Midtrans](https://simulator.sandbox.midtrans.com/v2/qris/index), lanjutkan hingga tombol **Pay**. URL halaman Snap, alamat file gambar yang diunduh, dan alamat `blob:` tidak dapat dipakai sebagai QR Code Image Url. Setelah simulator menampilkan `PAID`, gunakan tombol **Periksa status** pada website bila webhook lokal belum diterima.
 
 ---
 

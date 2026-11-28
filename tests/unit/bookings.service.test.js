@@ -563,20 +563,6 @@ describe("Fase 4 bookings service (concurrency, pricing, IDOR, validations)", ()
     });
   });
 
-  it("generates and verifies signed QR payloads (code.hmac16)", () => {
-    const code = "TLR-20261120-X8K9L2";
-    const payload = bookingsService.generateBookingQrPayload(code);
-    expect(payload).toMatch(/^TLR-20261120-X8K9L2\.[a-f0-9]{16}$/);
-
-    const verified = bookingsService.verifyBookingQrPayload(payload);
-    expect(verified.valid).toBe(true);
-    expect(verified.code).toBe(code);
-
-    const tampered = `${code}.0000000000000000`;
-    expect(bookingsService.verifyBookingQrPayload(tampered).valid).toBe(false);
-    expect(bookingsService.verifyBookingQrPayload("corrupted").valid).toBe(false);
-  });
-
   it("scopes and formats booking data per actor role (mechanic privacy restrictions)", async () => {
     const targetDt = DateTime.now()
       .setZone(outletTz)

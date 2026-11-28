@@ -6,7 +6,6 @@
 import crypto from "node:crypto";
 import env from "../config/env.js";
 import logger from "../config/logger.js";
-import RULES from "../config/rules.js";
 import { AppError } from "../utils/errors.js";
 
 const SNAP_BASE_URL = env.MIDTRANS_IS_PRODUCTION
@@ -32,7 +31,6 @@ const getAuthHeader = () => {
  * @param {number} params.amount
  * @param {Array<{id: string, price: number, quantity: number, name: string}>} [params.itemDetails]
  * @param {object} [params.customerDetails]
- * @param {number} [params.expiryDurationMinutes]
  * @returns {Promise<{token: string, redirectUrl: string}>}
  */
 export const createSnapTransaction = async ({
@@ -40,7 +38,6 @@ export const createSnapTransaction = async ({
   amount,
   itemDetails,
   customerDetails,
-  expiryDurationMinutes = RULES.PAYMENT_EXPIRY_MIN,
 }) => {
   const url = `${SNAP_BASE_URL}/transactions`;
 
@@ -49,11 +46,10 @@ export const createSnapTransaction = async ({
       order_id: orderId,
       gross_amount: amount,
     },
-    expiry: {
-      unit: "minute",
-      duration: expiryDurationMinutes,
-    },
   };
+  // Sandbox dapat langsung menganggap sesi kedaluwarsa bila expiry/page_expiry
+  // dikirim (terverifikasi dengan membuka halaman Snap). Pakai masa berlaku
+  // bawaan Midtrans dan kelola jendela penggunaan ulang pada database lokal.
 
   if (itemDetails && itemDetails.length > 0) {
     payload.item_details = itemDetails.map((item) => ({
@@ -139,7 +135,11 @@ export const getStatus = async (orderId) => {
     const body = await res.json().catch(() => ({}));
 
     const providerCode = Number(body.status_code);
-    if (!res.ok || (Number.isFinite(providerCode) && providerCode >= 400)) {
+    // Midtrans memakai status_code 407 untuk transaksi QRIS yang telah expire.
+    // Itu status transaksi yang sah, bukan kegagalan permintaan Status API.
+    const expiredTransaction = providerCode === 407 &&
+      body.transaction_status === "expire" && body.order_id === orderId;
+    if ((!res.ok || (Number.isFinite(providerCode) && providerCode >= 400)) && !expiredTransaction) {
       const notFound = res.status === 404 || providerCode === 404;
       logger.warn(
         { status: res.status, body, orderId },
@@ -210,7 +210,7 @@ export const cancel = async (orderId) => {
 
 /**
  * Memverifikasi tanda tangan webhook SHA-512 dari Midtrans secara timing-safe
- * signature_key = SHA512(order_id + status_code + gross_amount + ServerKey)
+ * signature_key = SHA512(order_id + status_code + gross_amount + SignatureSecretKey)
  * @param {object} params
  * @param {string} params.orderId
  * @param {string} params.statusCode
@@ -224,18 +224,18 @@ export const verifySignature = ({ orderId, statusCode, grossAmount, signatureKey
   }
 
   // Midtrans gross_amount bisa berupa format "150000.00" atau integer
-  const rawPayload = `${orderId}${statusCode}${grossAmount}${env.MIDTRANS_SERVER_KEY}`;
-  const computedHash = crypto.createHash("sha512").update(rawPayload).digest("hex");
-
-  if (computedHash.length !== signatureKey.length) {
-    return false;
-  }
-
   try {
-    return crypto.timingSafeEqual(
-      Buffer.from(computedHash, "utf-8"),
-      Buffer.from(signatureKey, "utf-8")
-    );
+    // Midtrans sebelumnya memakai Server Key. Terima keduanya selama migrasi
+    // agar notifikasi transaksi lama masih dapat diverifikasi.
+    return [...new Set([env.MIDTRANS_SIGNATURE_SECRET_KEY, env.MIDTRANS_SERVER_KEY].filter(Boolean))]
+      .some((key) => {
+        const rawPayload = `${orderId}${statusCode}${grossAmount}${key}`;
+        const computedHash = crypto.createHash("sha512").update(rawPayload).digest("hex");
+        return computedHash.length === signatureKey.length && crypto.timingSafeEqual(
+          Buffer.from(computedHash, "utf-8"),
+          Buffer.from(signatureKey, "utf-8")
+        );
+      });
   } catch {
     return false;
   }

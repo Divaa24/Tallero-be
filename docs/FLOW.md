@@ -1,6 +1,6 @@
 # TALLERO AUTO — WORKFLOW & ARCHITECTURE FLOWS
 
-Dokumentasi diagram visual arsitektur alur kerja bengkel **Tallero Auto** untuk tim **Web Admin (React/Vite)** dan **Mobile Apps (Expo/React Native)**.
+Alur aktif website Tallero. Registrasi langsung dapat dipakai untuk login; kedatangan pelanggan diproses staf melalui tombol check-in pada detail booking.
 
 ---
 
@@ -12,15 +12,12 @@ sequenceDiagram
     actor C as Customer (App)
     participant API as Backend API
     participant DB as PostgreSQL
-    participant Mail as Gmail OAuth2
     participant Midtrans as Midtrans Snap
 
-    Note over C,Mail: 1. Pendaftaran & Verifikasi
+    Note over C,API: 1. Pendaftaran & Login
     C->>API: POST /api/v1/auth/register
-    API->>DB: Buat user CUSTOMER (isVerified: false)
-    API->>Mail: Kirim OTP 6-Digit (HMAC-SHA256, TTL 10 mnt)
-    C->>API: POST /api/v1/auth/verify-otp {email, otp}
-    API->>DB: Validasi HMAC OTP -> isVerified: true
+    API->>DB: Buat user CUSTOMER aktif
+    C->>API: POST /api/v1/auth/login
 
     Note over C,DB: 2. Registrasi Kendaraan & Cek Ketersediaan
     C->>API: POST /api/v1/vehicles {plateNumber, brand, model, type}
@@ -32,8 +29,7 @@ sequenceDiagram
     C->>API: POST /api/v1/bookings {outletId, vehicleId, scheduledAt, serviceIds}
     API->>DB: Lock outlet -> Validasi kapasitas -> Buat Booking (PENDING)
     API-->>C: Kode Booking (TLR-YYYYMMDD-XXXXXX)
-    C->>API: GET /api/v1/bookings/:id/qr
-    API-->>C: Payload QR bertanda tangan HMAC (TLR-XXXX.exp.sig)
+    Note over C,API: Pelanggan menunjukkan kode booking saat tiba
 
     Note over C,Midtrans: 4. Persetujuan Tambahan & Pembayaran
     opt Mekanik Menemukan Kerusakan Tambahan
@@ -63,9 +59,8 @@ sequenceDiagram
     participant DB as PostgreSQL
     participant WS as Socket.IO
 
-    Note over S,API: 1. Kedatangan & Check-in QR
-    S->>API: POST /api/v1/bookings/check-in {qrPayload, odometerKm}
-    API->>API: Verifikasi HMAC QR Code & Jendela Waktu
+    Note over S,API: 1. Kedatangan & Check-in Manual
+    S->>API: POST /api/v1/bookings/check-in {bookingId, odometerKm?}
     API->>DB: Lock outlet -> Alokasi queueNumber atomik -> CHECKED_IN
     API->>WS: Emit 'queue:updated' & 'booking:status_changed'
 
@@ -103,7 +98,7 @@ Semua perubahan status booking wajib melalui mesin status terpusat dengan update
 stateDiagram-v2
     [*] --> PENDING: POST /bookings (Customer)
     
-    PENDING --> CHECKED_IN: POST /bookings/check-in (Scan QR Staf)
+    PENDING --> CHECKED_IN: POST /bookings/check-in (Tombol staf)
     PENDING --> CANCELLED: POST /bookings/:id/cancel (Customer / Admin)
     PENDING --> NO_SHOW: Cron Job 21:00 WIB (Otomatis jika lewat batas waktu)
 
@@ -167,10 +162,9 @@ sequenceDiagram
 
 ```mermaid
 flowchart TD
-    A["Customer Tiba di Bengkel"] --> B["Staf Scan QR Code Booking"]
-    B --> C{"Verifikasi HMAC & Waktu"}
-    C -- "Gagal" --> D["Tolak: 400 QR Expired / Invalid"]
-    C -- "Lolos" --> E["Mulai Transaksi Database"]
+    A["Customer Tiba di Bengkel"] --> B["Staf cari booking berdasarkan kode"]
+    B --> C["Staf tekan tombol Check-in"]
+    C --> E["Mulai Transaksi Database"]
     E --> F["Lock Row: SELECT id FROM outlets WHERE id = :id FOR UPDATE"]
     F --> G["Hitung MAX(queueNumber) hari ini di outlet tersebut"]
     G --> H["Alokasikan queueNumber = MAX + 1"]

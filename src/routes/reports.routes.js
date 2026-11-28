@@ -37,6 +37,13 @@ adminReportsRouter.get(
 
 // GET /api/v1/admin/reports/export
 adminReportsRouter.get(
+  "/transactions",
+  validate(reportsSummaryQuerySchema, "query"),
+  reportsController.getTransactions
+);
+
+// GET /api/v1/admin/reports/export
+adminReportsRouter.get(
   "/export",
   validate(reportsExportQuerySchema, "query"),
   reportsController.exportData

@@ -205,7 +205,7 @@ describe("Fase 7: Pembayaran Midtrans Snap, Webhook, Tips, Kasir & Faktur PDF", 
   const computeMidtransSignature = (orderId, statusCode, grossAmount) => {
     return crypto
       .createHash("sha512")
-      .update(`${orderId}${statusCode}${grossAmount}${env.MIDTRANS_SERVER_KEY}`)
+      .update(`${orderId}${statusCode}${grossAmount}${env.MIDTRANS_SIGNATURE_SECRET_KEY || env.MIDTRANS_SERVER_KEY}`)
       .digest("hex");
   };
 
@@ -374,6 +374,66 @@ describe("Fase 7: Pembayaran Midtrans Snap, Webhook, Tips, Kasir & Faktur PDF", 
         };
       })
     );
+  });
+
+  it("membuka ulang sesi QRIS yang masih aktif tanpa membuat order baru", async () => {
+    const oldOrderId = `${readyBooking.code}-INV2-1-active`;
+    await mockStore.payment.create({
+      data: {
+        bookingId: readyBooking.id, type: "INVOICE", method: "MIDTRANS",
+        orderId: oldOrderId, amount: 150000, status: "PENDING",
+        snapToken: "old-token", redirectUrl: "https://app.sandbox.midtrans.com/old",
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      },
+    });
+    const originalFetch = globalThis.fetch;
+    const fetchMock = vi.fn(async (url, options) => {
+      if (String(url).includes("/status")) {
+        return {
+          ok: true, status: 200,
+          json: async () => ({
+            order_id: oldOrderId, transaction_status: "pending", status_code: "201",
+            gross_amount: "150000.00", signature_key: computeMidtransSignature(oldOrderId, "201", "150000.00"),
+          }),
+        };
+      }
+      return originalFetch(url, options);
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await paymentsService.createMidtransInvoicePayment({ actor: customerUser, bookingId: readyBooking.id });
+    expect(result.orderId).toBe(oldOrderId);
+    expect(fetchMock.mock.calls.some(([url]) => String(url).includes("/transactions"))).toBe(false);
+  });
+
+  it("membuat order baru ketika QRIS lama sudah kedaluwarsa di Midtrans", async () => {
+    const oldOrderId = `${readyBooking.code}-INV2-1-expired`;
+    const old = await mockStore.payment.create({
+      data: {
+        bookingId: readyBooking.id, type: "INVOICE", method: "MIDTRANS",
+        orderId: oldOrderId, amount: 150000, status: "PENDING",
+        snapToken: "old-token", redirectUrl: "https://app.sandbox.midtrans.com/old",
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      },
+    });
+    const originalFetch = globalThis.fetch;
+    vi.stubGlobal("fetch", vi.fn(async (url, options) => {
+      if (String(url).includes("/status")) {
+        return {
+          ok: true, status: 200,
+          json: async () => ({
+            order_id: oldOrderId, transaction_status: "expire", status_code: "407",
+            gross_amount: "150000.00", signature_key: computeMidtransSignature(oldOrderId, "407", "150000.00"),
+          }),
+        };
+      }
+      return originalFetch(url, options);
+    }));
+
+    const result = await paymentsService.createMidtransInvoicePayment({ actor: customerUser, bookingId: readyBooking.id });
+    expect(result.orderId).not.toBe(oldOrderId);
+    expect(result.snapToken).toBe("mock-snap-token-xyz-123");
+    expect((await mockStore.payment.findUnique({ where: { id: old.id } })).status).toBe("EXPIRED");
   });
 
   // ============================================================================

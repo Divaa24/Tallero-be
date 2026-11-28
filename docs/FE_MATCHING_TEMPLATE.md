@@ -1,5 +1,7 @@
 # TALLERO AUTO — TEMPLATE PENCOCOKAN KONTRAK FE (FE_MATCHING_TEMPLATE.md)
 
+> Arsip template awal. Baris OTP dan QR tidak berlaku lagi. Gunakan [FLOW.md](FLOW.md) dan [openapi.json](openapi.json) untuk alur dan kontrak API aktif.
+
 Template resmi ini wajib diisi oleh tim **Frontend Web (React/Next.js)** dan **Mobile Apps (Expo/React Native)** selama proses integrasi antarmuka untuk memastikan keselarasan 100% antara implementasi layar di sisi klien dengan kontrak API Backend **Tallero Auto**.
 
 ---

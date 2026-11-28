@@ -90,37 +90,6 @@ export const sendMail = async ({ to, subject, html, text }) => {
 };
 
 /**
- * Template email kode OTP verifikasi pendaftaran akun.
- */
-export const buildRegistrationOtpEmail = ({ name, code, expiresMinutes }) => {
-  const safeName = escapeHtml(name || "Pelanggan");
-  const safeCode = escapeHtml(code);
-
-  const subject = "Kode Verifikasi Pendaftaran Tallero Auto";
-  const text = [
-    `Halo ${name || "Pelanggan"},`,
-    "",
-    `Kode OTP verifikasi akun Tallero Auto Anda adalah: ${code}`,
-    `Kode ini berlaku selama ${expiresMinutes} menit dan tidak boleh dibagikan kepada siapa pun.`,
-    "",
-    "Jika Anda tidak merasa mendaftar, abaikan email ini.",
-  ].join("\n");
-
-  const html = `
-    <div style="font-family: Arial, sans-serif; line-height: 1.6; color: #1f2937;">
-      <h2>Verifikasi Akun Tallero Auto</h2>
-      <p>Halo <strong>${safeName}</strong>,</p>
-      <p>Gunakan kode OTP berikut untuk mengaktifkan akun Anda:</p>
-      <p style="font-size: 28px; font-weight: bold; letter-spacing: 6px; margin: 16px 0;">${safeCode}</p>
-      <p>Kode ini berlaku selama <strong>${expiresMinutes} menit</strong> dan hanya dapat digunakan satu kali.</p>
-      <p style="color: #6b7280; font-size: 12px;">Jika Anda tidak merasa mendaftar di Tallero Auto, abaikan email ini.</p>
-    </div>
-  `.trim();
-
-  return { subject, text, html };
-};
-
-/**
  * Template email tautan reset password (tanpa OTP).
  */
 export const buildPasswordResetEmail = ({ name, resetUrl, expiresMinutes }) => {
@@ -228,7 +197,6 @@ export const resetMailTransporterCache = () => {
 
 export default {
   sendMail,
-  buildRegistrationOtpEmail,
   buildPasswordResetEmail,
   buildStaffInviteEmail,
   buildReadyForPickupEmail,

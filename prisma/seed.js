@@ -9,7 +9,6 @@ import env from "../src/config/env.js";
 import logger from "../src/config/logger.js";
 import { prisma, withDeleted, pool } from "../src/config/prisma.js";
 import { hashPassword } from "../src/utils/crypto.js";
-import { generateBookingQrPayload as createQrPayload } from "../src/services/bookings.service.js";
 import { DateTime } from "luxon";
 import RULES from "../src/config/rules.js";
 
@@ -817,7 +816,7 @@ export async function seedDemoData() {
   };
 
   // 1. Status PENDING (Customer 0, Cabang Barat, Hari Ini, belum check-in)
-  const bookingPending = await ensureBooking({
+  await ensureBooking({
     code: `TLR-${todayStr}-PND001`,
     customerId: customers[0].id,
     outletId: outletBarat.id,
@@ -1191,9 +1190,6 @@ export async function seedDemoData() {
     });
   }
 
-  // K. Buat Payload QR Valid untuk Booking PENDING (untuk demo scanner check-in)
-  const qrDemo = createQrPayload(bookingPending.code);
-
   return {
     admin,
     outlets: [outletBarat, outletTimur],
@@ -1203,7 +1199,6 @@ export async function seedDemoData() {
     services,
     spareparts,
     vehicles,
-    qrDemo,
   };
 }
 
@@ -1273,20 +1268,6 @@ async function main() {
       },
     ]);
 
-    console.log(
-      "\n--------------------------------------------------------------------------------------------------"
-    );
-    console.log(
-      "                                CONTOH QR CODE CHECK-IN DEMO                                      "
-    );
-    console.log(
-      "--------------------------------------------------------------------------------------------------"
-    );
-    console.log("Payload QR Scan untuk Check-in Booking PENDING:");
-    console.log(result.qrDemo);
-    console.log(
-      "--------------------------------------------------------------------------------------------------\n"
-    );
   } finally {
     await prisma.$disconnect();
     await pool.end();
