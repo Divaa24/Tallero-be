@@ -6,6 +6,7 @@ const createBookingSchema = {
     vehicleId: z.number().int("Vehicle ID must be an integer"),
     serviceId: z.number().int("Service ID must be an integer"),
     bookingDate: z.string().datetime("Booking date must be a valid ISO 8601 string"),
+    paymentMethod: z.enum(["CASH", "TRANSFER", "QRIS"]).optional(),
     customerNotes: z.string().optional(),
   }),
 };

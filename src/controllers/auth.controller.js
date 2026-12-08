@@ -7,6 +7,7 @@ const { generateOtp, sendAuthEmail } = require("../utils/auth.util");
 const register = async (req, res, next) => {
   try {
     const { name, email, password, phone, address } = req.body;
+    const autoVerify = process.env.EMAIL_DRIVER === "console";
 
     let user = await prisma.user.findUnique({ where: { email } });
 
@@ -14,9 +15,9 @@ const register = async (req, res, next) => {
       if (user.isVerified) {
         return next(new AppError("Email already registered and verified.", 400));
       }
-      // User exists but unverified, update OTP
-      const otpCode = generateOtp();
-      const otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+      // User exists but unverified, update OTP (or auto-verify in console mode)
+      const otpCode = autoVerify ? null : generateOtp();
+      const otpExpiresAt = autoVerify ? null : new Date(Date.now() + 10 * 60 * 1000);
       const hashedPassword = await bcrypt.hash(password, 10);
 
       user = await prisma.user.update({
@@ -26,6 +27,7 @@ const register = async (req, res, next) => {
           password: hashedPassword,
           phone,
           address: address || null,
+          isVerified: autoVerify,
           otpCode,
           otpExpiresAt,
         },
@@ -33,8 +35,8 @@ const register = async (req, res, next) => {
     } else {
       // Create new user
       const hashedPassword = await bcrypt.hash(password, 10);
-      const otpCode = generateOtp();
-      const otpExpiresAt = new Date(Date.now() + 10 * 60 * 1000);
+      const otpCode = autoVerify ? null : generateOtp();
+      const otpExpiresAt = autoVerify ? null : new Date(Date.now() + 10 * 60 * 1000);
 
       user = await prisma.user.create({
         data: {
@@ -44,24 +46,28 @@ const register = async (req, res, next) => {
           phone,
           address: address || null,
           role: "CUSTOMER",
-          isVerified: false,
+          isVerified: autoVerify,
           otpCode,
           otpExpiresAt,
         },
       });
     }
 
-    await sendAuthEmail({
-      email: user.email,
-      name: user.name,
-      otpCode: user.otpCode,
-      type: "REGISTER",
-    });
+    if (!autoVerify) {
+      await sendAuthEmail({
+        email: user.email,
+        name: user.name,
+        otpCode: user.otpCode,
+        type: "REGISTER",
+      });
+    }
 
     res.status(201).json({
       status: "success",
       data: {
-        message: "Registration successful. Please check your email for the OTP.",
+        message: autoVerify
+          ? "Registration successful. You can now log in."
+          : "Registration successful. Please check your email for the OTP.",
         userId: user.id,
       },
     });

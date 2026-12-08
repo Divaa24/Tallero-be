@@ -18,6 +18,9 @@ router.use(verifyToken);
 // Customer Routes
 router.post("/", validate(createBookingSchema), bookingController.createBooking);
 router.get("/my", bookingController.getMyBookings);
+router.patch("/:id/cancel", bookingController.cancelMyBooking);
+router.post("/:id/midtrans-token", bookingController.createMidtransToken);
+router.post("/:id/verify-payment", bookingController.verifyPayment);
 router.get("/:id", bookingController.getBookingById);
 router.get("/:id/logs", validate(historyLogSchema), bookingController.getBookingHistoryLogs);
 

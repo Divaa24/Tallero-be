@@ -22,6 +22,13 @@ const sendAuthEmail = async ({ email, name, otpCode, type }) => {
               <p>This code is valid for 10 minutes. If you didn't request this, please ignore this email.</p>`;
     }
 
+    if (process.env.EMAIL_DRIVER === "console") {
+      console.log(
+        `[EMAIL_DRIVER=console] To: ${email} | Subject: ${subject} | OTP: ${otpCode}`
+      );
+      return;
+    }
+
     await resend.emails.send({
       from: "Tallero <noreply@resend.dev>",
       to: email,

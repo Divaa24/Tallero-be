@@ -1,12 +1,25 @@
-require("dotenv").config();
+const path = require("path");
+const { pathToFileURL } = require("url");
+require("dotenv").config({ path: path.resolve(__dirname, "../../.env") });
 const { PrismaClient } = require("@prisma/client");
-const { PrismaPg } = require("@prisma/adapter-pg");
-const { Pool } = require("pg");
+const { PrismaLibSql } = require("@prisma/adapter-libsql");
 
-const connectionString = process.env.DATABASE_URL || "postgresql://postgres@localhost:5432/tallero_db";
+const resolveSqliteUrl = (rawUrl) => {
+  const value = rawUrl || "file:./prisma/dev.db";
+  if (value.startsWith("file:") && !value.startsWith("file:///") && value !== "file::memory:") {
+    const relPath = value.slice("file:".length);
+    const absPath = path.isAbsolute(relPath)
+      ? relPath
+      : path.resolve(__dirname, "../..", relPath);
+    return pathToFileURL(absPath).href;
+  }
+  return value;
+};
 
-const pool = new Pool({ connectionString });
-const adapter = new PrismaPg(pool);
+const adapter = new PrismaLibSql({
+  url: resolveSqliteUrl(process.env.DATABASE_URL),
+});
+
 const prisma = new PrismaClient({ adapter });
 
 module.exports = prisma;
